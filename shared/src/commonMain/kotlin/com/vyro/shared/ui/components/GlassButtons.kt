@@ -14,8 +14,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingActionButtonElevation
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButtonColors
+import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
@@ -511,7 +511,7 @@ fun IconToggleButton(
     enabled: Boolean = true,
     colors: IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(),
     interactionSource: MutableInteractionSource? = null,
-    shapes: IconButtonShapes = IconButtonDefaults.toggleableShapes(),
+    shapes: IconToggleButtonShapes = IconButtonDefaults.toggleableShapes(),
     content: @Composable () -> Unit,
 ) {
     val isDark = isGlassDark()
@@ -545,7 +545,7 @@ fun FilledTonalIconToggleButton(
     enabled: Boolean = true,
     colors: IconToggleButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors(),
     interactionSource: MutableInteractionSource? = null,
-    shapes: IconButtonShapes = IconButtonDefaults.toggleableShapes(),
+    shapes: IconToggleButtonShapes = IconButtonDefaults.toggleableShapes(),
     content: @Composable () -> Unit,
 ) {
     val isDark = isGlassDark()
@@ -577,7 +577,7 @@ fun FilledIconToggleButton(
     enabled: Boolean = true,
     colors: IconToggleButtonColors = IconButtonDefaults.filledIconToggleButtonColors(),
     interactionSource: MutableInteractionSource? = null,
-    shapes: IconButtonShapes = IconButtonDefaults.toggleableShapes(),
+    shapes: IconToggleButtonShapes = IconButtonDefaults.toggleableShapes(),
     content: @Composable () -> Unit,
 ) {
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
