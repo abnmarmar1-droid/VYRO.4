@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Vyro
+Comment=YouTube Music desktop client
+Exec=/usr/bin/vyro %u
+Icon=vyro
+Terminal=false
+StartupWMClass=Vyro
+Categories=AudioVideo;Player;
+MimeType=x-scheme-handler/vyro;x-scheme-handler/vyro-auth;

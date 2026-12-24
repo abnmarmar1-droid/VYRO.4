@@ -1,0 +1,8 @@
+#include "../Configuration/Config.xcconfig"
+
+PRODUCT_NAME = VyroWidget
+PRODUCT_BUNDLE_IDENTIFIER = com.vyro.VyroApp.widget
+CODE_SIGN_ENTITLEMENTS = VyroWidget/VyroWidget.entitlements
+INFOPLIST_FILE = VyroWidget/Info.plist
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SKIP_INSTALL = YES

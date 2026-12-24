@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Vyro
+Comment=Stream and manage your YouTube Music library
+Exec=com.vyro.desktop %u
+Icon=com.vyro.desktop
+Terminal=false
+Categories=AudioVideo;Player;Music;
+StartupWMClass=Vyro
+Keywords=music;player;youtube;streaming;
+MimeType=x-scheme-handler/vyro;x-scheme-handler/vyro-auth;

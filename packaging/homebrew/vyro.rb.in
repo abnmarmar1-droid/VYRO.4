@@ -1,0 +1,50 @@
+cask "vyro" do
+  arch arm: "arm64", intel: "x64"
+  os macos: "macos", linux: "linux"
+  url_end = on_system_conditional macos: "dmg", linux: "AppImage"
+
+  version "@VERSION@"
+  sha256 arm:          "@MACOS_ARM64_SHA256@",
+         intel:        "@MACOS_X64_SHA256@",
+         arm64_linux:  "@LINUX_ARM64_SHA256@",
+         x86_64_linux: "@LINUX_X64_SHA256@"
+
+  on_macos do
+    depends_on macos: :sequoia
+
+    app "Vyro.app"
+
+    caveats <<~EOS
+      Vyro is not signed or notarized. If macOS blocks the first launch, verify the
+      download, then use Open Anyway in System Settings > Privacy & Security:
+        https://support.apple.com/en-us/102445
+    EOS
+  end
+  on_linux do
+    app_image "vyro-desktop-linux-#{arch}-#{version}.AppImage", target: "Vyro.AppImage"
+  end
+
+  url "https://github.com/MetrolistGroup/Metrolist/releases/download/v#{version}/metrolist-desktop-#{os}-#{arch}-#{version}.#{url_end}"
+  name "Vyro"
+  desc "YouTube Music client"
+  homepage "https://github.com/MetrolistGroup/Metrolist"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  # An absolute XDG_DATA_HOME replaces ~/.local/share for the WebView profile.
+  xdg_data_home = ENV.fetch("XDG_DATA_HOME", nil)
+  linux_webview = xdg_data_home&.start_with?("/") ? "#{xdg_data_home}/Vyro" : "~/.local/share/Vyro"
+
+  zap trash: [
+    "~/.cache/vyro",
+    "~/.config/vyro",
+    "~/.local/share/vyro",
+    "~/.local/state/vyro",
+    "~/Library/Application Support/Vyro",
+    "~/Library/Saved Application State/com.vyro.desktop.savedState",
+    linux_webview,
+  ]
+end

@@ -1,0 +1,263 @@
+diff --git a/shared/src/commonMain/kotlin/com/vyro/shared/settings/Settings.kt b/shared/src/commonMain/kotlin/com/vyro/shared/settings/Settings.kt
+--- a/shared/src/commonMain/kotlin/com/vyro/shared/settings/Settings.kt	2026-12-11 21:40:29.661830500 +0000
++++ b/shared/src/commonMain/kotlin/com/vyro/shared/settings/Settings.kt	2026-12-11 21:40:29.663310867 +0000
+@@ -420,7 +420,7 @@
+ 
+     val isPlayerCastButtonVisible: Boolean
+         get() = castEnabled && showPlayerCastButton
+-    var playerBackgroundStyle by preference(PlayerBackgroundStyle.SOLID)
++    var playerBackgroundStyle by preference(PlayerBackgroundStyle.LIQUID)
+     var sliderStyle by preference(SliderStyle.DEFAULT)
+     var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
+     var playbackSpeed by preference(PlaybackSpeedKey, 1f)
+diff --git a/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerConnectedButtonGroup.kt b/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerConnectedButtonGroup.kt
+--- a/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerConnectedButtonGroup.kt	2026-12-11 21:40:29.683195401 +0000
++++ b/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerConnectedButtonGroup.kt	2026-12-11 21:40:29.684318796 +0000
+@@ -177,7 +177,7 @@
+     ButtonGroup(
+         overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+         expandedRatio = 1f,
+-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
++        horizontalArrangement = Arrangement.spacedBy(8.dp),
+         verticalAlignment = Alignment.CenterVertically,
+         modifier = modifier.height(touchTarget).playerControlBlend(),
+     ) {
+diff --git a/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerControls.kt b/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerControls.kt
+--- a/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerControls.kt	2026-12-11 21:40:29.673290867 +0000
++++ b/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/PlayerControls.kt	2026-12-11 21:40:29.674324495 +0000
+@@ -24,6 +24,7 @@
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.layout.wrapContentWidth
++import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.text.TextAutoSize
+ import androidx.compose.material3.ButtonDefaults
+@@ -112,7 +113,12 @@
+ @Composable
+ internal fun playerInactiveControlContainerColor(): Color {
+     val darkTheme = Settings.shared.getCurrentThemeIsDark()
+-    return MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (darkTheme) 0.5f else 1f)
++    // Frosted-glass fill: a translucent light tint in dark themes, a softened tonal container in light themes.
++    return if (darkTheme) {
++        Color.White.copy(alpha = 0.16f)
++    } else {
++        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
++    }
+ }
+ 
+ internal val LocalPlayerControlBlendMode = compositionLocalOf<BlendMode?> { null }
+@@ -176,35 +182,6 @@
+         animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+         label = "playPauseWeight",
+     )
+-    val backButtonWeight by animateFloatAsState(
+-        targetValue =
+-            if (isPrevPressed) {
+-                0.9f
+-            } else if (isPlayPausePressed) {
+-                0.4f
+-            } else if (isNextPressed) {
+-                0.5f
+-            } else {
+-                0.6f
+-            },
+-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+-        label = "backButtonWeight",
+-    )
+-    val nextButtonWeight by animateFloatAsState(
+-        targetValue =
+-            if (isNextPressed) {
+-                0.9f
+-            } else if (isPlayPausePressed) {
+-                0.4f
+-            } else if (isPrevPressed) {
+-                0.5f
+-            } else {
+-                0.6f
+-            },
+-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+-        label = "nextButtonWeight",
+-    )
+-
+     val effectiveSideButtonHeight = sideButtonHeight ?: buttonHeight
+     val isCompact = buttonHeight < 52.dp
+     val minPlayWidth =
+@@ -217,15 +194,8 @@
+         } else {
+             160.dp
+         }
+-    val sideShape = RoundedCornerShape(effectiveSideButtonHeight / 2)
+-    val playShape =
+-        if (useRoundedRect) {
+-            RoundedCornerShape(16.dp)
+-        } else if (isCompact) {
+-            if (isPlaying) RoundedCornerShape(14.dp) else RoundedCornerShape(28.dp)
+-        } else {
+-            if (isPlaying) RoundedCornerShape(20.dp) else RoundedCornerShape(48.dp)
+-        }
++    val sideShape = CircleShape
++    val playShape = if (useRoundedRect) RoundedCornerShape(16.dp) else CircleShape
+     val iconSize = if (isCompact) 20.dp else 24.dp
+     val loadingText = stringResource(Res.string.loading)
+ 
+@@ -249,7 +219,8 @@
+                 Modifier
+                     .height(effectiveSideButtonHeight)
+                     .pointerHoverIcon(PointerIcon.Hand)
+-                    .weight(backButtonWeight)
++                    .width(effectiveSideButtonHeight)
++                    .playerGlassBorder(sideShape)
+                     .tvFocusHighlight(sideShape, scale = 1f)
+                     .playerControlBlend(),
+         ) {
+@@ -277,6 +248,7 @@
+                     .pointerHoverIcon(PointerIcon.Hand)
+                     .widthIn(min = minPlayWidth)
+                     .weight(playPauseWeight)
++                    .playerGlassBorder(playShape)
+                     .tvFocusHighlight(playShape, scale = 1f, color = centerButtonContentColor)
+                     .then(
+                         if (playPauseFocusRequester != null) {
+@@ -380,7 +352,8 @@
+                 Modifier
+                     .height(effectiveSideButtonHeight)
+                     .pointerHoverIcon(PointerIcon.Hand)
+-                    .weight(nextButtonWeight)
++                    .width(effectiveSideButtonHeight)
++                    .playerGlassBorder(sideShape)
+                     .tvFocusHighlight(sideShape, scale = 1f)
+                     .playerControlBlend(),
+         ) {
+@@ -458,7 +431,7 @@
+         ButtonGroup(
+             overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+             expandedRatio = 1f,
+-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
++            horizontalArrangement = Arrangement.spacedBy(8.dp),
+             verticalAlignment = Alignment.CenterVertically,
+             modifier =
+                 Modifier
+@@ -468,14 +441,15 @@
+             if (!isTv) {
+                 customItem(
+                     buttonGroupContent = {
+-                        val shareShape = ButtonGroupDefaults.connectedLeadingButtonShape
++                        val shareShape = CircleShape
+                         Surface(
+                             shape = shareShape,
+                             color = playerInactiveControlContainerColor(),
+                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                             modifier =
+                                 Modifier
+-                                    .size(width = buttonWidth, height = groupHeight)
++                                    .size(width = groupHeight, height = groupHeight)
++                                    .playerGlassBorder(shareShape)
+                                     .pointerInput(Unit) {
+                                         awaitPointerEventScope {
+                                             while (true) {
+@@ -545,9 +519,9 @@
+                         height = groupHeight,
+                         modifier =
+                             Modifier
+-                                .width(buttonWidth)
++                                .width(groupHeight)
+                                 .tvFocusHighlight(
+-                                    if (isTv) RoundedCornerShape(50) else ButtonGroupDefaults.connectedTrailingButtonShape,
++                                    CircleShape,
+                                     scale = 1f,
+                                     color = if (isLiked) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.primary,
+                                 ).semantics { contentDescription = likeDesc },
+@@ -587,7 +561,7 @@
+                 height = groupHeight,
+                 modifier =
+                     Modifier
+-                        .width(buttonWidth)
++                        .width(groupHeight)
+                         .semantics { contentDescription = moreDesc }
+                         .navigationPopupSource(),
+             ) {
+diff --git a/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/StaticPlayerButtonShapes.kt b/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/StaticPlayerButtonShapes.kt
+--- a/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/StaticPlayerButtonShapes.kt	2026-12-11 21:40:29.678271572 +0000
++++ b/shared/src/commonMain/kotlin/com/vyro/shared/ui/components/StaticPlayerButtonShapes.kt	2026-12-11 21:40:29.679317026 +0000
+@@ -2,6 +2,7 @@
+ 
+ package com.vyro.shared.ui.components
+ 
++import androidx.compose.foundation.border
+ import androidx.compose.foundation.interaction.MutableInteractionSource
+ import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.RowScope
+@@ -15,6 +16,9 @@
+ import androidx.compose.material3.ToggleButtonShapes
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import com.vyro.shared.ui.player.asStaticShape
+@@ -26,21 +30,31 @@
+         checkedShape = checkedShape.asStaticShape(),
+     )
+ 
+-/** Connected-group corners that keep their shape when pressed or checked; a lone button is fully round. */
++/** Every player group button is a separate, fully round (circular) button that keeps its shape when pressed or checked. */
+ @Composable
++@Suppress("UNUSED_PARAMETER")
+ internal fun playerGroupButtonShapes(
+     leading: Boolean,
+     trailing: Boolean,
+ ): ToggleButtonShapes =
+-    when {
+-        leading && trailing -> ButtonGroupDefaults.connectedLeadingButtonShapes(shape = CircleShape)
+-        leading -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+-        trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+-        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+-    }.let { it.copy(pressedShape = it.shape, checkedShape = it.shape) }.withStaticCorners()
+-
+-/** Width of an icon-only button in a player group of the given height. */
+-internal fun playerGroupButtonWidth(height: Dp): Dp = height + 8.dp
++    ButtonGroupDefaults
++        .connectedLeadingButtonShapes(shape = CircleShape)
++        .let { it.copy(pressedShape = CircleShape, checkedShape = CircleShape) }
++        .withStaticCorners()
++
++/** Width of an icon-only button in a player group of the given height: equal to the height, so the button is a circle. */
++internal fun playerGroupButtonWidth(height: Dp): Dp = height
++
++/** Thin light rim that gives the translucent player controls their glass edge. */
++internal fun Modifier.playerGlassBorder(shape: Shape): Modifier =
++    border(
++        width = 1.dp,
++        brush =
++            Brush.verticalGradient(
++                listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.05f)),
++            ),
++        shape = shape,
++    )
+ 
+ /**
+  * One button of the player's connected button groups (queue, lyrics, like, more and so on). Android and desktop both
+@@ -63,7 +77,7 @@
+         checked = checked,
+         onCheckedChange = onCheckedChange,
+         // A fixed height: the button's 40dp minimum would overflow a shorter group and be clipped by the blend layer.
+-        modifier = modifier.height(height),
++        modifier = modifier.height(height).playerGlassBorder(CircleShape),
+         enabled = enabled,
+         shapes = playerGroupButtonShapes(leading, trailing),
+         colors =
+diff --git a/shared/src/commonTest/kotlin/com/vyro/shared/settings/LegacySettingsMigrationTest.kt b/shared/src/commonTest/kotlin/com/vyro/shared/settings/LegacySettingsMigrationTest.kt
+--- a/shared/src/commonTest/kotlin/com/vyro/shared/settings/LegacySettingsMigrationTest.kt	2026-12-11 21:40:29.668251498 +0000
++++ b/shared/src/commonTest/kotlin/com/vyro/shared/settings/LegacySettingsMigrationTest.kt	2026-12-11 21:40:29.669400101 +0000
+@@ -296,7 +296,7 @@
+             )
+         repeat(2) {
+             val settings = Settings(StrictTypedSettings(backing))
+-            assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
++            assertEquals(PlayerBackgroundStyle.LIQUID, settings.playerBackgroundStyle)
+             assertFalse(backing.hasKey("playerBackgroundStyle"))
+             assertEquals(ThemeMode.DARK, settings.themeMode)
+             assertEquals(LibraryFilterType.PLAYLISTS, settings.libraryFilter)
