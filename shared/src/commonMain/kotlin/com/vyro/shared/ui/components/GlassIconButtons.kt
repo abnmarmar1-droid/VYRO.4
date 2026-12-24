@@ -63,12 +63,15 @@ private fun GlassPlainIconButton(
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val fill = GlassTokens.buttonFillColor(isDark)
-    val glassColors = if (colors.isPlain()) colors.copy(containerColor = fill) else colors
+    val neutral = colors.containerColor.isNeutralContainer
+    val glassColors =
+        if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     val buttonModifier =
         Modifier
             .size(GlassButtonSize)
             .glassPressScale(resolvedInteraction, enabled = enabled, pressedScale = GlassTokens.IconButtonPressedScale)
+            .then(if (neutral) Modifier.navGlass(shape) else Modifier)
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         if (shapes != null) {
             M3IconButton(
@@ -173,6 +176,7 @@ fun FilledTonalIconButton(
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
+    val neutral = colors.containerColor.isNeutralContainer || colors.containerColor == IconButtonDefaults.filledTonalIconButtonColors().containerColor
     Box(
         modifier
             .defaultMinSize(GlassButtonSize, GlassButtonSize)
@@ -181,9 +185,9 @@ fun FilledTonalIconButton(
     ) {
         M3FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shapes.shape) else Modifier),
             enabled = enabled,
-            colors = tonalGlassColors(colors),
+            colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else tonalGlassColors(colors),
             interactionSource = resolvedInteraction,
             shapes = shapes,
             content = { GlassRimContent(shapes.shape, isDark, content) },
@@ -203,6 +207,7 @@ fun FilledTonalIconButton(
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
+    val neutral = colors.containerColor.isNeutralContainer || colors.containerColor == IconButtonDefaults.filledTonalIconButtonColors().containerColor
     Box(
         modifier
             .defaultMinSize(GlassButtonSize, GlassButtonSize)
@@ -211,9 +216,9 @@ fun FilledTonalIconButton(
     ) {
         M3FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shape) else Modifier),
             enabled = enabled,
-            colors = tonalGlassColors(colors),
+            colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else tonalGlassColors(colors),
             interactionSource = resolvedInteraction,
             shape = shape,
             content = { GlassRimContent(shape, isDark, content) },
@@ -233,6 +238,7 @@ fun FilledIconButton(
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
+    val neutral = colors.containerColor.isNeutralContainer
     Box(
         modifier
             .defaultMinSize(GlassButtonSize, GlassButtonSize)
@@ -241,9 +247,9 @@ fun FilledIconButton(
     ) {
         M3FilledIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shapes.shape) else Modifier),
             enabled = enabled,
-            colors = colors,
+            colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
             interactionSource = resolvedInteraction,
             shapes = shapes,
             content = { GlassRimContent(shapes.shape, isDark, content) },
@@ -263,6 +269,7 @@ fun FilledIconButton(
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
+    val neutral = colors.containerColor.isNeutralContainer
     Box(
         modifier
             .defaultMinSize(GlassButtonSize, GlassButtonSize)
@@ -271,9 +278,9 @@ fun FilledIconButton(
     ) {
         M3FilledIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shape) else Modifier),
             enabled = enabled,
-            colors = colors,
+            colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
             interactionSource = resolvedInteraction,
             shape = shape,
             content = { GlassRimContent(shape, isDark, content) },
@@ -295,6 +302,7 @@ fun OutlinedIconButton(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     val fill = glassIconFill()
     val glassColors = if (colors.isPlain()) colors.copy(containerColor = fill) else colors
+    val neutral = colors.containerColor.isNeutralContainer
     Box(
         modifier
             .defaultMinSize(GlassButtonSize, GlassButtonSize)
@@ -303,9 +311,9 @@ fun OutlinedIconButton(
     ) {
         M3OutlinedIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shapes.shape) else Modifier),
             enabled = enabled,
-            colors = glassColors,
+            colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,
             interactionSource = resolvedInteraction,
             shapes = shapes,
             border = null,
@@ -328,6 +336,7 @@ fun OutlinedIconButton(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     val fill = glassIconFill()
     val glassColors = if (colors.isPlain()) colors.copy(containerColor = fill) else colors
+    val neutral = colors.containerColor.isNeutralContainer
     Box(
         modifier
             .defaultMinSize(GlassButtonSize, GlassButtonSize)
@@ -336,9 +345,9 @@ fun OutlinedIconButton(
     ) {
         M3OutlinedIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shape) else Modifier),
             enabled = enabled,
-            colors = glassColors,
+            colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,
             interactionSource = resolvedInteraction,
             shape = shape,
             border = null,

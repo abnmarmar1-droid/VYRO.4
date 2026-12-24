@@ -82,6 +82,9 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import com.vyro.shared.ui.glass.rememberGlassSource
+import com.vyro.shared.ui.glass.glassSource
+import com.vyro.shared.ui.glass.LocalButtonGlass
 import com.vyro.shared.ui.components.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -1449,6 +1452,8 @@ fun PlayerScreen(
                 LocalPlayerPositionActive provides (playerContentState.isPositionActive && !queueCoversPlayer),
                 LocalPlayerBackgroundAnimating provides (contentActive && isPlaying),
             ) {
+                val buttonGlass = rememberGlassSource()
+                CompositionLocalProvider(LocalButtonGlass provides buttonGlass) {
                 Box(
                     modifier =
                         Modifier
@@ -1456,173 +1461,178 @@ fun PlayerScreen(
                             .onPlaced { playerRootCoordinates = it }
                             .onSizeChanged { playerRootHeightPx = it.height.toFloat() },
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                    )
+                    // The background is the glass source; the controls stay outside it.
+                    Box(Modifier.fillMaxSize().glassSource(buttonGlass)) {
+                        CompositionLocalProvider(LocalButtonGlass provides null) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                        )
 
-                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
-                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
-                            if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
-                                PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
-                                    PlayerBlurredArtworkBackground(
-                                        thumbnailUrl = backgroundUrl,
-                                        alpha = 1f,
-                                        isLyricsVisible = uiState.isLyricsVisible,
-                                    )
-                                }
-                            } else if (playerBackground == PlayerBackgroundStyle.LIQUID && currentSong?.displayThumbnail != null &&
-                                !(showFullscreenThumbnailBackground && !uiState.isLyricsVisible && !showVideoSurface)
-                            ) {
-                                LiquidBackground(
-                                    artworkUrl = currentSong.displayThumbnail,
-                                    modifier = Modifier.fillMaxSize(),
-                                    animate = LocalPlayerBackgroundAnimating.current,
-                                )
-                            } else if (uiState.isLyricsVisible) {
-                                LyricsPlayerBackground(
-                                    playerBackground = playerBackground,
-                                    thumbnailUrl = currentSong?.displayThumbnail,
-                                    backgroundColor = backgroundColor,
-                                    gradientColorStops = gradientColorStops,
-                                    alpha = 1f,
-                                    artworkCrossfade = artworkCrossfade,
-                                )
-                            }
-                            if (playerBackground != PlayerBackgroundStyle.SOLID) {
-                                val hasArtwork =
-                                    playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
-                                        playerBackground == PlayerBackgroundStyle.LIQUID
-                                val isLiquid = playerBackground == PlayerBackgroundStyle.LIQUID
-                                if (!hasArtwork || currentSong?.displayThumbnail != null) {
-                                    LyricsContrastScrim(
-                                        backgroundColors =
-                                            if (!hasArtwork) {
-                                                gradientColorStops
-                                                    .map { (_, color) ->
-                                                        Color.Black.copy(alpha = 0.2f).compositeOver(color.compositeOver(backgroundColor))
-                                                    }.ifEmpty { listOf(backgroundColor) }
-                                            } else {
-                                                listOf(backgroundColor)
-                                            },
-                                        artworkUrl = currentSong?.displayThumbnail.takeIf { hasArtwork },
-                                        artworkScrimAlpha = 0.3f,
-                                        artworkWhiteAlpha = 0.12f,
-                                        isLiquid = isLiquid,
-                                        visible = uiState.isLyricsVisible,
-                                        foregroundColor = textBackgroundColor,
-                                    )
-                                }
-                            }
-                            if (!uiState.isLyricsVisible) {
-                                if (showFullscreenThumbnailBackground && currentSong?.displayThumbnail != null && !showVideoSurface) {
-                                    FullscreenBackgroundBounds(fullscreenTransitionBounds) { transitionBounds ->
-                                        FullscreenThumbnailBackground(
-                                            thumbnailUrl = currentSong.displayThumbnail!!,
-                                            playerBackground = playerBackground,
-                                            backgroundColor = backgroundColor,
-                                            gradientColorStops = gradientColorStops,
-                                            alpha = 1f,
-                                            transitionBounds = transitionBounds,
-                                            isLandscape = useLandscapeLayout,
-                                            controlsBesideArtwork = controlsBesideArtwork,
-                                            canvasReady = animatedCoverReady && isArtworkCover,
-                                            canvasKey = currentCanvasLayer?.key,
-                                            canvasTall = currentCanvasLayer?.tall == true,
-                                            artworkCrossfade = artworkCrossfade,
-                                            textBounds = fullscreenTextBounds,
-                                            favoriteBounds = fullscreenFavoriteBounds.takeIf { playerType == PlayerType.CLASSIC },
-                                            onContrastChanged = { url, contrast ->
-                                                if (url == currentSong?.displayThumbnail) fullscreenContrast = contrast?.let { url to it }
-                                            },
-                                            canvasContent =
-                                                if (renderAnimatedCover && !uiState.isLyricsVisible && isArtworkCover) {
-                                                    { modifier, onFrame ->
-                                                        canvasLayers.Render(
-                                                            current = currentCanvasLayer,
-                                                            playing = true,
-                                                            onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
-                                                            modifier = modifier,
-                                                            onFrame = onFrame,
-                                                        )
-                                                    }
-                                                } else {
-                                                    null
-                                                },
-                                        )
-                                    }
-                                } else if (
-                                    playerBackground != PlayerBackgroundStyle.BLURRED_ARTWORK &&
-                                    usesFullscreenThumbnail && showVideoSurface && currentSong?.displayThumbnail != null
-                                ) {
+                        if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
+                                if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                     PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
-                                        BlurredArtworkBackground(
-                                            url = backgroundUrl,
-                                            modifier = Modifier.fillMaxSize(),
-                                            blurRadiusPx = playerBackgroundBlurRadiusPx,
-                                            pendingScrimAlpha = 0.5f,
+                                        PlayerBlurredArtworkBackground(
+                                            thumbnailUrl = backgroundUrl,
+                                            alpha = 1f,
+                                            isLyricsVisible = uiState.isLyricsVisible,
                                         )
                                     }
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxSize()
-                                                .background(Color.Black.copy(alpha = 0.3f)),
-                                    )
-                                }
-
-                                if (
-                                    !showFullscreenThumbnailBackground &&
-                                    gradientColorStops.isNotEmpty() &&
-                                    (
-                                        playerBackground == PlayerBackgroundStyle.GRADIENT ||
-                                            playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT
-                                    )
+                                } else if (playerBackground == PlayerBackgroundStyle.LIQUID && currentSong?.displayThumbnail != null &&
+                                    !(showFullscreenThumbnailBackground && !uiState.isLyricsVisible && !showVideoSurface)
                                 ) {
-                                    val stops =
-                                        rememberAnimatedGradientStops(
-                                            gradientColorStops = gradientColorStops,
-                                            animate = playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT,
-                                        )
-                                    Box(
-                                        Modifier
-                                            .fillMaxSize()
-                                            .drawBehind { drawRect(Brush.verticalGradient(colorStops = stops())) }
-                                            .background(Color.Black.copy(alpha = 0.2f)),
+                                    LiquidBackground(
+                                        artworkUrl = currentSong.displayThumbnail,
+                                        modifier = Modifier.fillMaxSize(),
+                                        animate = LocalPlayerBackgroundAnimating.current,
+                                    )
+                                } else if (uiState.isLyricsVisible) {
+                                    LyricsPlayerBackground(
+                                        playerBackground = playerBackground,
+                                        thumbnailUrl = currentSong?.displayThumbnail,
+                                        backgroundColor = backgroundColor,
+                                        gradientColorStops = gradientColorStops,
+                                        alpha = 1f,
+                                        artworkCrossfade = artworkCrossfade,
                                     )
                                 }
-
-                                if (canRenderCanvasThumbnail && renderAnimatedCover && !showVideoSurface) {
-                                    Box(Modifier.fillMaxSize()) {
-                                        canvasLayers.Render(
-                                            current = currentCanvasLayer,
-                                            playing = true,
-                                            onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
-                                            modifier = Modifier.fillMaxSize(),
+                                if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                                    val hasArtwork =
+                                        playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
+                                            playerBackground == PlayerBackgroundStyle.LIQUID
+                                    val isLiquid = playerBackground == PlayerBackgroundStyle.LIQUID
+                                    if (!hasArtwork || currentSong?.displayThumbnail != null) {
+                                        LyricsContrastScrim(
+                                            backgroundColors =
+                                                if (!hasArtwork) {
+                                                    gradientColorStops
+                                                        .map { (_, color) ->
+                                                            Color.Black.copy(alpha = 0.2f).compositeOver(color.compositeOver(backgroundColor))
+                                                        }.ifEmpty { listOf(backgroundColor) }
+                                                } else {
+                                                    listOf(backgroundColor)
+                                                },
+                                            artworkUrl = currentSong?.displayThumbnail.takeIf { hasArtwork },
+                                            artworkScrimAlpha = 0.3f,
+                                            artworkWhiteAlpha = 0.12f,
+                                            isLiquid = isLiquid,
+                                            visible = uiState.isLyricsVisible,
+                                            foregroundColor = textBackgroundColor,
                                         )
-                                        if (usesCanvasThumbnail && controlsBesideArtwork) {
-                                            Box(Modifier.fillMaxSize().landscapeControlsScrim(Color.Black, { 0.2f }, 0.65f))
-                                        } else if (usesCanvasThumbnail) {
-                                            Box(
+                                    }
+                                }
+                                if (!uiState.isLyricsVisible) {
+                                    if (showFullscreenThumbnailBackground && currentSong?.displayThumbnail != null && !showVideoSurface) {
+                                        FullscreenBackgroundBounds(fullscreenTransitionBounds) { transitionBounds ->
+                                            FullscreenThumbnailBackground(
+                                                thumbnailUrl = currentSong.displayThumbnail!!,
+                                                playerBackground = playerBackground,
+                                                backgroundColor = backgroundColor,
+                                                gradientColorStops = gradientColorStops,
+                                                alpha = 1f,
+                                                transitionBounds = transitionBounds,
+                                                isLandscape = useLandscapeLayout,
+                                                controlsBesideArtwork = controlsBesideArtwork,
+                                                canvasReady = animatedCoverReady && isArtworkCover,
+                                                canvasKey = currentCanvasLayer?.key,
+                                                canvasTall = currentCanvasLayer?.tall == true,
+                                                artworkCrossfade = artworkCrossfade,
+                                                textBounds = fullscreenTextBounds,
+                                                favoriteBounds = fullscreenFavoriteBounds.takeIf { playerType == PlayerType.CLASSIC },
+                                                onContrastChanged = { url, contrast ->
+                                                    if (url == currentSong?.displayThumbnail) fullscreenContrast = contrast?.let { url to it }
+                                                },
+                                                canvasContent =
+                                                    if (renderAnimatedCover && !uiState.isLyricsVisible && isArtworkCover) {
+                                                        { modifier, onFrame ->
+                                                            canvasLayers.Render(
+                                                                current = currentCanvasLayer,
+                                                                playing = true,
+                                                                onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
+                                                                modifier = modifier,
+                                                                onFrame = onFrame,
+                                                            )
+                                                        }
+                                                    } else {
+                                                        null
+                                                    },
+                                            )
+                                        }
+                                    } else if (
+                                        playerBackground != PlayerBackgroundStyle.BLURRED_ARTWORK &&
+                                        usesFullscreenThumbnail && showVideoSurface && currentSong?.displayThumbnail != null
+                                    ) {
+                                        PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
+                                            BlurredArtworkBackground(
+                                                url = backgroundUrl,
+                                                modifier = Modifier.fillMaxSize(),
+                                                blurRadiusPx = playerBackgroundBlurRadiusPx,
+                                                pendingScrimAlpha = 0.5f,
+                                            )
+                                        }
+                                        Box(
+                                            modifier =
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .background(
-                                                        Brush.verticalGradient(
-                                                            0f to Color.Black.copy(alpha = 0.65f),
-                                                            0.12f to Color.Black.copy(alpha = 0.45f),
-                                                            0.3f to Color.Black.copy(alpha = 0.2f),
-                                                            0.48f to Color.Black.copy(alpha = 0.2f),
-                                                            0.64f to Color.Black.copy(alpha = 0.65f),
-                                                            1f to Color.Black.copy(alpha = 0.8f),
-                                                        ),
-                                                    ),
+                                                    .background(Color.Black.copy(alpha = 0.3f)),
+                                        )
+                                    }
+
+                                    if (
+                                        !showFullscreenThumbnailBackground &&
+                                        gradientColorStops.isNotEmpty() &&
+                                        (
+                                            playerBackground == PlayerBackgroundStyle.GRADIENT ||
+                                                playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT
+                                        )
+                                    ) {
+                                        val stops =
+                                            rememberAnimatedGradientStops(
+                                                gradientColorStops = gradientColorStops,
+                                                animate = playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT,
                                             )
+                                        Box(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .drawBehind { drawRect(Brush.verticalGradient(colorStops = stops())) }
+                                                .background(Color.Black.copy(alpha = 0.2f)),
+                                        )
+                                    }
+
+                                    if (canRenderCanvasThumbnail && renderAnimatedCover && !showVideoSurface) {
+                                        Box(Modifier.fillMaxSize()) {
+                                            canvasLayers.Render(
+                                                current = currentCanvasLayer,
+                                                playing = true,
+                                                onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                            if (usesCanvasThumbnail && controlsBesideArtwork) {
+                                                Box(Modifier.fillMaxSize().landscapeControlsScrim(Color.Black, { 0.2f }, 0.65f))
+                                            } else if (usesCanvasThumbnail) {
+                                                Box(
+                                                    Modifier
+                                                        .fillMaxSize()
+                                                        .background(
+                                                            Brush.verticalGradient(
+                                                                0f to Color.Black.copy(alpha = 0.65f),
+                                                                0.12f to Color.Black.copy(alpha = 0.45f),
+                                                                0.3f to Color.Black.copy(alpha = 0.2f),
+                                                                0.48f to Color.Black.copy(alpha = 0.2f),
+                                                                0.64f to Color.Black.copy(alpha = 0.65f),
+                                                                1f to Color.Black.copy(alpha = 0.8f),
+                                                            ),
+                                                        ),
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
+                        }
                         }
                     }
 
@@ -3147,6 +3157,7 @@ fun PlayerScreen(
                             },
                         )
                     }
+                }
                 }
             }
         }

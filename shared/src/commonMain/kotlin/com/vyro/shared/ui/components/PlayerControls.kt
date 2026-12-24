@@ -443,12 +443,12 @@ fun PlayerLikeShareButtons(
                         val shareShape = CircleShape
                         Surface(
                             shape = shareShape,
-                            color = playerInactiveControlContainerColor(),
+                            color = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier =
                                 Modifier
                                     .size(width = groupHeight, height = groupHeight)
-                                    .playerGlassBorder(shareShape)
+                                    .navGlass(shareShape)
                                     .pointerInput(Unit) {
                                         awaitPointerEventScope {
                                             while (true) {

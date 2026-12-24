@@ -35,6 +35,9 @@ interface GlassSource
 val LocalBarGlass = staticCompositionLocalOf<GlassSource?> { null }
 val LocalPageGlass = staticCompositionLocalOf<GlassSource?> { null }
 
+/** A backdrop that sits beside (never around) the buttons sampling it. */
+val LocalButtonGlass = staticCompositionLocalOf<GlassSource?> { null }
+
 /** null when the device cannot render live liquid glass. */
 @Composable expect fun rememberGlassSource(): GlassSource?
 
