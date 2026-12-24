@@ -71,7 +71,6 @@ private fun GlassPlainIconButton(
         Modifier
             .size(GlassButtonSize)
             .glassPressScale(resolvedInteraction, enabled = enabled, pressedScale = GlassTokens.IconButtonPressedScale)
-            .then(if (neutral) Modifier.navGlass(shape) else Modifier)
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         if (shapes != null) {
             M3IconButton(
@@ -81,7 +80,7 @@ private fun GlassPlainIconButton(
                 colors = glassColors,
                 interactionSource = resolvedInteraction,
                 shapes = shapes,
-                content = { GlassRimContent(shape, isDark, content) },
+                content = { GlassRimContent(shape, isDark, neutral, content) },
             )
         } else {
             M3IconButton(
@@ -91,7 +90,7 @@ private fun GlassPlainIconButton(
                 colors = glassColors,
                 interactionSource = resolvedInteraction,
                 shape = shape,
-                content = { GlassRimContent(shape, isDark, content) },
+                content = { GlassRimContent(shape, isDark, neutral, content) },
             )
         }
     }
@@ -135,12 +134,14 @@ private fun tonalGlassColors(colors: IconButtonColors): IconButtonColors {
 private fun GlassRimContent(
     shape: Shape,
     isDark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+    neutral: Boolean,
     content: @Composable () -> Unit,
 ) {
     Box(
         Modifier
             .fillMaxSize()
-            .glassRim(shape, isDark),
+            // One ring only: the nav glass brings its own rim.
+            .then(if (neutral) Modifier.navGlass(shape) else Modifier.glassRim(shape, isDark)),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -185,12 +186,12 @@ fun FilledTonalIconButton(
     ) {
         M3FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shapes.shape) else Modifier),
+            modifier = Modifier.matchParentSize(),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else tonalGlassColors(colors),
             interactionSource = resolvedInteraction,
             shapes = shapes,
-            content = { GlassRimContent(shapes.shape, isDark, content) },
+            content = { GlassRimContent(shapes.shape, isDark, neutral, content) },
         )
     }
 }
@@ -216,12 +217,12 @@ fun FilledTonalIconButton(
     ) {
         M3FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shape) else Modifier),
+            modifier = Modifier.matchParentSize(),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else tonalGlassColors(colors),
             interactionSource = resolvedInteraction,
             shape = shape,
-            content = { GlassRimContent(shape, isDark, content) },
+            content = { GlassRimContent(shape, isDark, neutral, content) },
         )
     }
 }
@@ -247,12 +248,12 @@ fun FilledIconButton(
     ) {
         M3FilledIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shapes.shape) else Modifier),
+            modifier = Modifier.matchParentSize(),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
             interactionSource = resolvedInteraction,
             shapes = shapes,
-            content = { GlassRimContent(shapes.shape, isDark, content) },
+            content = { GlassRimContent(shapes.shape, isDark, neutral, content) },
         )
     }
 }
@@ -278,12 +279,12 @@ fun FilledIconButton(
     ) {
         M3FilledIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shape) else Modifier),
+            modifier = Modifier.matchParentSize(),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
             interactionSource = resolvedInteraction,
             shape = shape,
-            content = { GlassRimContent(shape, isDark, content) },
+            content = { GlassRimContent(shape, isDark, neutral, content) },
         )
     }
 }
@@ -311,13 +312,13 @@ fun OutlinedIconButton(
     ) {
         M3OutlinedIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shapes.shape) else Modifier),
+            modifier = Modifier.matchParentSize(),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,
             interactionSource = resolvedInteraction,
             shapes = shapes,
             border = null,
-            content = { GlassRimContent(shapes.shape, isDark, content) },
+            content = { GlassRimContent(shapes.shape, isDark, neutral, content) },
         )
     }
 }
@@ -345,13 +346,13 @@ fun OutlinedIconButton(
     ) {
         M3OutlinedIconButton(
             onClick = onClick,
-            modifier = Modifier.matchParentSize().then(if (neutral) Modifier.navGlass(shape) else Modifier),
+            modifier = Modifier.matchParentSize(),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,
             interactionSource = resolvedInteraction,
             shape = shape,
             border = null,
-            content = { GlassRimContent(shape, isDark, content) },
+            content = { GlassRimContent(shape, isDark, neutral, content) },
         )
     }
 }

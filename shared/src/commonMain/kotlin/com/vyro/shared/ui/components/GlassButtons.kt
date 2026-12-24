@@ -499,7 +499,7 @@ fun IconToggleButton(
                 },
         )
     // A checked button draws its own solid shape, so the glass is only for the unchecked state.
-    val neutral = !checked && colors.containerColor.isNeutralContainer
+    val neutral = !checked && glassColors.containerColor.isNeutralContainer
     val touchSize = LocalMinimumInteractiveComponentSize.current
     val glassModifier =
         if (neutral) Modifier.keepTouchSize(touchSize).navGlass(shapes.shape) else Modifier
@@ -538,7 +538,7 @@ fun FilledTonalIconToggleButton(
             colors
         }
     // A checked button draws its own solid shape, so the glass is only for the unchecked state.
-    val neutral = !checked && colors.containerColor.isNeutralContainer
+    val neutral = !checked && glassColors.containerColor.isNeutralContainer
     val touchSize = LocalMinimumInteractiveComponentSize.current
     val glassModifier =
         if (neutral) Modifier.keepTouchSize(touchSize).navGlass(shapes.shape) else Modifier
@@ -610,7 +610,7 @@ fun ToggleButton(
             colors
         }
     // A checked button draws its own solid shape, so the glass is only for the unchecked state.
-    val neutral = !checked && colors.containerColor.isNeutralContainer
+    val neutral = !checked && glassColors.containerColor.isNeutralContainer
     val touchSize = LocalMinimumInteractiveComponentSize.current
     val glassModifier =
         if (neutral) Modifier.keepTouchSize(touchSize).navGlass(shapes.shape) else Modifier

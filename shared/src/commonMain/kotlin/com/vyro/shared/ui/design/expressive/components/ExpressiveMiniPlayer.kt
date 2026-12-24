@@ -7,6 +7,8 @@
 
 package com.vyro.shared.ui.design.expressive.components
 
+import com.vyro.shared.ui.components.isNeutralContainer
+import com.vyro.shared.ui.components.navGlass
 import com.vyro.shared.ui.glass.GlassCapsuleShape
 import com.vyro.shared.ui.glass.GlassTokens
 import com.vyro.shared.ui.glass.LocalPageGlass
@@ -508,14 +510,21 @@ private fun ExpressiveMiniButton(
                 .size(size)
                 .glassPressScale(interactionSource, enabled = enabled, pressedScale = GlassTokens.IconButtonPressedScale)
                 .tvFocusHighlight(CircleShape, scale = 1f)
-                .clip(CircleShape)
-                .frostedGlassFill(
+                .then(
+                    if (background.isNeutralContainer) {
+                        Modifier.navGlass(CircleShape)
+                    } else {
+                        Modifier
+                            .frostedGlassFill(
                     shape = CircleShape,
                     fillColor = background,
                     isDark = isDark,
                     withDarkRim = true,
                     rimStrength = if (isDark) 0.36f else 0.52f,
-                ).clickable(
+                )
+                    },
+                ).clip(CircleShape)
+                .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     enabled = enabled,
