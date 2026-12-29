@@ -82,12 +82,12 @@ fun HistoryEntryRow(
     val shape = RoundedCornerShape(28.dp)
 
     Surface(
-        border = playerGlassBorderStroke(),
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(vertical = 1.dp)
                 .clip(shape)
+                .glassRim(shape)
                 .combinedClickable(
                     onClick = { if (isSelectMode) onToggleSelection() else onPlay() },
                     onLongClick = onLongClick ?: onSongMenu,

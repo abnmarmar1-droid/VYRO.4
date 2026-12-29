@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.DialogProperties
 import com.vyro.shared.ui.components.Dialog
+import com.vyro.shared.ui.theme.glassBackdrop
 
 @Composable
 internal fun ProviderLoginWindow(
@@ -21,6 +23,6 @@ internal fun ProviderLoginWindow(
                 decorFitsSystemWindows = false,
             ),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), content = content)
+        Surface(modifier = Modifier.fillMaxSize().glassBackdrop(), color = Color.Transparent, content = content)
     }
 }

@@ -56,11 +56,11 @@ internal fun Material3MenuGroupItem(
     val shape = RoundedCornerShape(28.dp)
 
     Card(
-        border = playerGlassBorderStroke(),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .animateContentSize(),
+                .animateContentSize()
+                .glassRim(shape),
         shape = shape,
         colors =
             item.cardColors ?: CardDefaults.cardColors(

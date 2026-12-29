@@ -45,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.vyro.shared.ui.glass.glassDialogSurface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,9 +160,9 @@ private fun EqualizerProfileDialog(
     ) {
         Surface(
             shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-            modifier = Modifier.heightIn(max = 600.dp),
+            color = Color.Transparent,
+            tonalElevation = 0.dp,
+            modifier = Modifier.heightIn(max = 600.dp).glassDialogSurface(AlertDialogDefaults.shape),
         ) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.Top) {

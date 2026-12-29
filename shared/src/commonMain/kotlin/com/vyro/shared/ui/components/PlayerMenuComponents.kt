@@ -68,6 +68,7 @@ fun PlayerMenuActionGroup(
                     Modifier
                         .fillMaxWidth()
                         .animateContentSize()
+                        .glassRim(shape)
                         .alpha(if (action.enabled) 1f else 0.6f)
                         .tvFocusHighlight(shape)
                         .navigationPopupSource(shape),
@@ -76,7 +77,6 @@ fun PlayerMenuActionGroup(
                     CardDefaults.cardColors(
                         containerColor = Color.White.copy(alpha = 0.08f),
                     ),
-                border = playerGlassBorderStroke(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Row(
@@ -130,11 +130,11 @@ fun PlayerMenuPrimaryActions(
                 shape = shape,
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                border = playerGlassBorderStroke(),
                 modifier =
                     Modifier
                         .weight(1f)
                         .height(86.dp)
+                        .glassRim(shape)
                         .semantics { role = Role.Button }
                         .tvFocusHighlight(shape)
                         .navigationPopupSource(shape)

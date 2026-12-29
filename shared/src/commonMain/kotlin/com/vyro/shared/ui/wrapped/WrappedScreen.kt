@@ -192,6 +192,7 @@ import com.vyro.shared.ui.statistics.StatisticsShareDialog
 import com.vyro.shared.ui.statistics.epochRange
 import com.vyro.shared.ui.statistics.rememberStatisticsFormatter
 import com.vyro.shared.ui.statistics.statisticsDateRangeLabel
+import com.vyro.shared.ui.theme.glassBackdrop
 import com.vyro.shared.ui.utils.DragScrollableGrid
 import com.vyro.shared.ui.utils.desktopArrowScroll
 import com.vyro.shared.youtube.playback.PlaybackEventKind
@@ -411,7 +412,7 @@ fun WrappedScreen(
     NavigationBackHandler(onBack = onBack)
     MaterialTheme(motionScheme = MotionScheme.expressive(), typography = wrappedTypography()) {
         val title = stringResource(Res.string.wrapped)
-        Surface(Modifier.fillMaxSize().semantics { paneTitle = title }) {
+        Surface(Modifier.fillMaxSize().glassBackdrop().semantics { paneTitle = title }, color = Color.Transparent) {
             val result = snapshot
             if (loadFailed || result == null || result.totals.playCount == 0) {
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {

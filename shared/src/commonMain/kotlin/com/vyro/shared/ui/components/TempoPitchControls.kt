@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -61,6 +59,7 @@ import com.vyro.shared.generated.resources.tempo_pitch_preset_name
 import com.vyro.shared.generated.resources.tempo_pitch_presets
 import com.vyro.shared.generated.resources.tempo_pitch_save_preset
 import com.vyro.shared.settings.Settings
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.haptics.HapticEvent
 import com.vyro.shared.ui.haptics.SliderDetents
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
@@ -258,12 +257,7 @@ private fun TempoPitchSlider(
             },
             enabled = enabled,
             modifier = Modifier.retainPlaybackKeyFocus().weight(1f).semantics { contentDescription = label },
-            colors =
-                if (showTicks) {
-                    SliderDefaults.colors()
-                } else {
-                    SliderDefaults.colors(activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent)
-                },
+            colors = glassSliderColors(showTicks = showTicks),
         )
         IconButton(
             onClick = { onValueChange(stepTempoPitchValue(value, 0.05f, range)) },

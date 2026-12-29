@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
 import com.vyro.shared.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -115,6 +116,7 @@ internal fun <Credentials> ProviderLoginShell(
 
     ProviderLoginWindow(onDismissRequest = onNavigateBack) {
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(titleRes)) },
@@ -123,7 +125,11 @@ internal fun <Credentials> ProviderLoginShell(
                             Icon(VyroIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+                        ),
                 )
             },
         ) { paddingValues ->
@@ -203,7 +209,7 @@ internal fun <Credentials> ProviderLoginShell(
                     ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 }
                 (authenticationError ?: pageError)?.let { error ->
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
                         Column(
                             modifier = Modifier.padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

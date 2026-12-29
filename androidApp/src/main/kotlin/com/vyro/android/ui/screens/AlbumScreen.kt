@@ -316,8 +316,18 @@ fun AlbumScreen(
                     },
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (isTopBarCollapsed) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            scrolledContainerColor = if (isTopBarCollapsed) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            containerColor =
+                                if (isTopBarCollapsed) {
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+                                } else {
+                                    Color.Transparent
+                                },
+                            scrolledContainerColor =
+                                if (isTopBarCollapsed) {
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+                                } else {
+                                    Color.Transparent
+                                },
                         ),
                     scrollBehavior = scrollBehavior,
                 )

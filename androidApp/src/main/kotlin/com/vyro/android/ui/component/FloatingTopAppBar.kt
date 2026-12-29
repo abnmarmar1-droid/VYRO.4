@@ -7,7 +7,6 @@
 
 package com.vyro.android.ui.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -34,8 +33,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.vyro.shared.ui.glass.glassChromeShadow
+import com.vyro.shared.ui.glass.glassFrostedPanel
 
 private val FloatingBarElementSize = 48.dp
 private val FloatingBarElementShadow = 2.dp
@@ -94,12 +96,23 @@ fun FloatingTopAppBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
         Surface(
-            modifier = Modifier.weight(1f).height(FloatingBarElementSize),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(FloatingBarElementSize)
+                    .glassChromeShadow(CircleShape, elevation = 8.dp, alpha = 0.18f)
+                    .glassFrostedPanel(
+                        shape = CircleShape,
+                        isDark = isDark,
+                        tint = MaterialTheme.colorScheme.primary,
+                        tintAlpha = if (isDark) 0.20f else 0.12f,
+                        rimStrength = if (isDark) 0.50f else 0.68f,
+                    ),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, com.vyro.shared.ui.components.GlassRimBrush),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 20.dp),

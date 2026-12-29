@@ -21,19 +21,18 @@ import com.vyro.shared.ui.components.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vyro.shared.generated.resources.Res
 import com.vyro.shared.generated.resources.settings_reset_to_default
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.haptics.HapticEvent
 import com.vyro.shared.ui.haptics.SliderDetents
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
@@ -87,12 +86,7 @@ internal fun SettingsGroupRegistryBuilder.inlineSlider(
                 },
                 enabled = enabled,
                 // Dense steps draw a row of touching dots; keep the snapping but hide the ticks.
-                colors =
-                    if (steps > MAX_VISIBLE_SLIDER_TICKS) {
-                        SliderDefaults.colors(activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent)
-                    } else {
-                        SliderDefaults.colors()
-                    },
+                colors = glassSliderColors(showTicks = steps <= MAX_VISIBLE_SLIDER_TICKS),
                 modifier =
                     Modifier
                         .retainPlaybackKeyFocus()

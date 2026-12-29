@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -872,7 +871,8 @@ fun MobileApp(
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
                 navigationSuiteType = adaptiveLayout.navigationSuiteType,
                 navigationItemVerticalArrangement = Arrangement.Center,
-                containerColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxSize().glassBackdrop(),
+                containerColor = Color.Transparent,
             ) {
                 Scaffold(
                     snackbarHost = {
@@ -1008,7 +1008,13 @@ fun MobileApp(
                                             if (pureBlack) {
                                                 Color.Black
                                             } else {
-                                                MaterialTheme.colorScheme.surfaceContainer
+                                                Color.Transparent
+                                            },
+                                        scrolledContainerColor =
+                                            if (pureBlack) {
+                                                Color.Black
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
                                             },
                                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1912,7 +1918,7 @@ fun MobileApp(
                     SwipeBackLayout(
                         enabled = routeStack.isNotEmpty(),
                         onBack = ::back,
-                        previousContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) },
+                        previousContent = { Box(Modifier.fillMaxSize()) },
                     ) {
                         val navigationMotion = rememberNavigationMotion()
                         NavSharedTransitionLayout {

@@ -2,7 +2,6 @@
 
 package com.vyro.shared.ui.components
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -25,8 +24,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.vyro.shared.ui.glass.GlassTokens
 import com.vyro.shared.ui.glass.glassPressScale
+import com.vyro.shared.ui.glass.glassShimmerRim
 import com.vyro.shared.ui.glass.outerDarkRim
-import com.vyro.shared.ui.glass.rimLight
 import androidx.compose.material3.FilledIconButton as M3FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButton
 import androidx.compose.material3.IconButton as M3IconButton
@@ -148,22 +147,31 @@ private fun GlassRimContent(
     }
 }
 
-/** CONVX-matched glass rim modifier for buttons, rows, cards, and pills. */
+/**
+ * CONVX-matched glass rim modifier for buttons, rows, cards, and pills.
+ * The specular top light is paired with a slow iridescent sweep around the outline.
+ */
+@Composable
 fun Modifier.glassRim(
     shape: Shape,
     isDark: Boolean = true,
-): Modifier =
-    rimLight(
-        shape = shape,
-        color = Color.White,
-        strength = if (isDark) 0.36f else 0.58f,
-        width = GlassTokens.EdgeHighlightWidth,
-    ).outerDarkRim(
-        shape = shape,
-        width = 1.dp,
-        alpha = if (isDark) 0.24f else 0.12f,
-        insideOnly = true,
-    ).border(0.75.dp, GlassTokens.rimBrush(isDark), shape)
+): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    return this
+        .glassShimmerRim(
+            shape = shape,
+            isDark = isDark,
+            accent = scheme.primary,
+            secondary = scheme.tertiary,
+            width = GlassTokens.EdgeHighlightWidth,
+            strength = if (isDark) 0.44f else 0.62f,
+        ).outerDarkRim(
+            shape = shape,
+            width = 1.dp,
+            alpha = if (isDark) 0.24f else 0.12f,
+            insideOnly = true,
+        )
+}
 
 @Composable
 fun FilledTonalIconButton(

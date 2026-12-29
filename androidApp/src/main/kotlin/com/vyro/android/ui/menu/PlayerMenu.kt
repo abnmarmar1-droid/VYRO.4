@@ -34,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import com.vyro.shared.ui.components.TextButton
 import androidx.compose.material3.rememberSliderState
@@ -112,6 +111,7 @@ import com.vyro.shared.ui.components.isDislikedAsState
 import com.vyro.shared.ui.components.rememberModalSheetState
 import com.vyro.shared.ui.equalizer.EqualizerDialog
 import com.vyro.shared.ui.equalizer.MetroEqSheet
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.menu.ExpressiveMediaMenuHeader
 import com.vyro.shared.ui.menu.albumNavigationMenuAction
@@ -371,12 +371,7 @@ fun PlayerMenu(
                                                 state = sliderState,
                                                 onValueChange = onVolumeChange,
                                                 modifier = Modifier.weight(1f),
-                                                colors =
-                                                    SliderDefaults.colors(
-                                                        thumbColor = MaterialTheme.colorScheme.primary,
-                                                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                                    ),
+                                                colors = glassSliderColors(showTicks = false),
                                             )
 
                                             Text(

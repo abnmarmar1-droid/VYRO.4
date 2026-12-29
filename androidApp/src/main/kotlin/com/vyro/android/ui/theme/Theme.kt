@@ -44,7 +44,9 @@ import com.vyro.android.utils.isAndroidTv
 import com.vyro.shared.settings.Settings
 import com.vyro.shared.ui.LocalIsTv
 import com.vyro.shared.ui.components.FocusOutlineProvider
+import com.vyro.shared.ui.glass.GlassAtmosphereProvider
 import com.vyro.shared.ui.haptics.VyroHapticsProvider
+import com.vyro.shared.ui.theme.glass
 import com.vyro.shared.ui.theme.parseThemeSeedColor
 import com.vyro.shared.ui.theme.ThemeColorExtractor
 import com.vyro.shared.ui.theme.animateColorScheme
@@ -153,7 +155,7 @@ fun VyroTheme(
             if (darkTheme && pureBlack) {
                 vyroSurfaceScheme.pureBlack()
             } else {
-                vyroSurfaceScheme
+                vyroSurfaceScheme.glass()
             }
         }
 
@@ -173,7 +175,9 @@ fun VyroTheme(
     ) {
         CompositionLocalProvider(LocalIsTv provides isTv) {
             VyroHapticsProvider {
-                FocusOutlineProvider(enabled = isTv, content = content)
+                GlassAtmosphereProvider {
+                    FocusOutlineProvider(enabled = isTv, content = content)
+                }
             }
         }
     }

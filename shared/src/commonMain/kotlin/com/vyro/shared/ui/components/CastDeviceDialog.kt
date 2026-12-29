@@ -9,7 +9,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.vyro.shared.ui.glass.glassDialogSurface
 import com.vyro.shared.cast.CastDevice
 import com.vyro.shared.cast.CastError
 import com.vyro.shared.cast.CastProtocol
@@ -58,8 +60,9 @@ fun CastDeviceDialog(
     ) {
         Surface(
             shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+            color = Color.Transparent,
+            tonalElevation = 0.dp,
+            modifier = Modifier.glassDialogSurface(AlertDialogDefaults.shape),
         ) {
             ConnectedDevicesContent(
                 devices = devices,

@@ -86,6 +86,7 @@ import com.vyro.shared.settings.ThemeMode
 import com.vyro.shared.ui.components.ExpressiveSwitch
 import com.vyro.shared.ui.components.ReorderMenu
 import com.vyro.shared.ui.components.focusOutline
+import com.vyro.shared.ui.components.glassRim
 import com.vyro.shared.ui.components.playerGlassBorderStroke
 import com.vyro.shared.ui.components.singleLineMarquee
 import com.vyro.shared.ui.components.sliders.PlaybackProgressSlider
@@ -622,6 +623,7 @@ fun SettingsMainSwitch(
                 .height(height)
                 .clip(CircleShape)
                 .background(if (checked) colors.primaryContainer else colors.settingsRowContainerColor())
+                .glassRim(CircleShape)
                 .focusOutline(CircleShape)
                 .toggleable(
                     value = checked,

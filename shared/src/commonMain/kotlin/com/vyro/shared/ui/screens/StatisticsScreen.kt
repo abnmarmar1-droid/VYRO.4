@@ -36,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import com.vyro.shared.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -328,7 +329,7 @@ fun StatisticsScreen(
                     artistLookupGeneration = artistLookupGeneration,
                 )
             } else {
-                Surface(Modifier.fillMaxSize()) {
+                Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                     Box(Modifier.fillMaxSize()) {
                         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                         Column(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
@@ -354,8 +355,8 @@ fun StatisticsScreen(
                                 },
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
-                                        containerColor = MaterialTheme.colorScheme.surface,
-                                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        containerColor = Color.Transparent,
+                                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
                                     ),
                                 scrollBehavior = scrollBehavior,
                             )
@@ -755,7 +756,7 @@ fun StatisticsDetailScreen(
 ) {
     val listState = rememberLazyListState()
     val alpha by animateFloatAsState(if (isLoading) 0.7f else 1f, MaterialTheme.motionScheme.defaultEffectsSpec())
-    Surface(modifier.fillMaxSize()) {
+    Surface(modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { BackButton(onNavigateBack) }
             StatisticsRefreshIndicator(isLoading)

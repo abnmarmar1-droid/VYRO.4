@@ -57,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.vyro.shared.ui.glass.glassDialogSurface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.graphicsLayer
@@ -126,10 +128,10 @@ fun SleepTimerDialog(
 
     SleepTimerDialogWindow(onDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().glassDialogSurface(AlertDialogDefaults.shape),
             shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+            color = Color.Transparent,
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),

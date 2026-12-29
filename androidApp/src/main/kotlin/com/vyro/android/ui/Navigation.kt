@@ -20,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,6 +51,7 @@ import com.vyro.shared.generated.resources.settings
 import com.vyro.shared.generated.resources.statistics
 import com.vyro.shared.settings.Settings
 import com.vyro.shared.ui.LocalIsTv
+import com.vyro.shared.ui.glass.glassAuroraBackdrop
 import com.vyro.shared.ui.haptics.HapticEvent
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
 import com.vyro.shared.ui.icons.VyroIcons
@@ -228,7 +229,22 @@ fun VyroNavigationScaffold(
                 if (shouldScrollToTop) onScrollToTop(screen)
             }
         },
-        modifier = modifier.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, containerColor))),
+        modifier =
+            modifier.then(
+                if (containerColor == Color.Black) {
+                    Modifier.background(Color.Black)
+                } else {
+                    val scheme = MaterialTheme.colorScheme
+                    Modifier.glassAuroraBackdrop(
+                        isDark = scheme.surface.luminance() <= 0.5f,
+                        base = scheme.surface,
+                        accent = scheme.primary,
+                        secondary = scheme.tertiary,
+                        tertiary = scheme.secondary,
+                        shadeColor = containerColor,
+                    )
+                },
+            ),
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,

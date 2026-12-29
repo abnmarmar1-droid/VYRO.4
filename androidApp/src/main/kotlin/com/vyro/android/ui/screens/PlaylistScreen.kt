@@ -678,6 +678,7 @@ fun PlaylistScreen(
 
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = {
             SnackbarHost(
@@ -722,8 +723,18 @@ fun PlaylistScreen(
                     },
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (isTopBarCollapsed) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            scrolledContainerColor = if (isTopBarCollapsed) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            containerColor =
+                                if (isTopBarCollapsed) {
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+                                } else {
+                                    Color.Transparent
+                                },
+                            scrolledContainerColor =
+                                if (isTopBarCollapsed) {
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+                                } else {
+                                    Color.Transparent
+                                },
                         ),
                     scrollBehavior = scrollBehavior,
                 )

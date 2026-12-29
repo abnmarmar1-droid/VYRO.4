@@ -6,6 +6,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
 import com.vyro.shared.ui.components.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -89,9 +90,9 @@ fun SelectionTopBar(
         },
         colors =
             TopAppBarDefaults.topAppBarColors(
-                // Same colour as the screen background so the bar blends in instead of standing out.
-                containerColor = MaterialTheme.colorScheme.surface,
-                scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                // Let the page aurora show through instead of drawing an opaque strip.
+                containerColor = Color.Transparent,
+                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
             ),
     )
 }

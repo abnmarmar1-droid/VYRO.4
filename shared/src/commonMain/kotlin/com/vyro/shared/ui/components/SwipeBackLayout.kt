@@ -3,7 +3,6 @@ package com.vyro.shared.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -251,8 +249,7 @@ fun SwipeBackLayout(
                 Modifier
                     .fillMaxSize()
                     .blockInput(animatable.isRunning)
-                    .offset { IntOffset(dragOffset.roundToInt(), 0) }
-                    .background(MaterialTheme.colorScheme.surface),
+                    .offset { IntOffset(dragOffset.roundToInt(), 0) },
         ) {
             content()
         }

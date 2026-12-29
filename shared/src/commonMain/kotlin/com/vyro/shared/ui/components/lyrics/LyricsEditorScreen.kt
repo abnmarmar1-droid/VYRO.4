@@ -21,6 +21,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import com.vyro.shared.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -93,6 +95,7 @@ import com.vyro.shared.ui.components.BasicAlertDialog
 import com.vyro.shared.ui.components.PopupVisibility
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.playback.LocalPlaybackController
+import com.vyro.shared.ui.theme.glassBackdrop
 import com.vyro.shared.ui.utils.setText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -221,8 +224,9 @@ fun LyricsEditorScreen(
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
         Scaffold(
+            containerColor = Color.Transparent,
             modifier =
-                Modifier.fillMaxSize().imePadding().onPreviewKeyEvent { event ->
+                Modifier.fillMaxSize().glassBackdrop().imePadding().onPreviewKeyEvent { event ->
                     if (!ready || busy || event.type != KeyEventType.KeyDown || event.key != Key.Z ||
                         !(event.isCtrlPressed || event.isMetaPressed)
                     ) {
@@ -247,6 +251,11 @@ fun LyricsEditorScreen(
                             enabled = !busy,
                         ) { Icon(VyroIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back)) }
                     },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+                        ),
                 )
             },
             bottomBar = {

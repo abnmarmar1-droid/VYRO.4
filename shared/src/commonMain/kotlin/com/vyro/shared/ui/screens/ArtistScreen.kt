@@ -465,7 +465,7 @@ private fun ArtistScreenContent(
     val contentFocusRequester = remember { FocusRequester() }
     val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
     BoxWithConstraints(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val widthBreakpoint = maxWidth.widthBreakpoint
@@ -666,7 +666,11 @@ private fun ArtistScreenContent(
                     Modifier
                         .onGloballyPositioned { appBarBottom.floatValue = it.boundsInWindow().bottom }
                         .drawBehind { drawRect(surface, alpha = progress) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+                    ),
                 windowInsets = headerWindowInsets,
             )
         }

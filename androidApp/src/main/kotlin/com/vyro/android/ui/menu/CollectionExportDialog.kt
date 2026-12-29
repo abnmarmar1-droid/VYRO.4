@@ -32,6 +32,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.vyro.shared.ui.glass.glassDialogSurface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -108,8 +110,9 @@ fun CollectionExportDialog(
         ) {
             Surface(
                 shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
+                color = Color.Transparent,
+                tonalElevation = 0.dp,
+                modifier = Modifier.glassDialogSurface(AlertDialogDefaults.shape),
             ) {
                 Row(
                     modifier = Modifier.padding(24.dp),

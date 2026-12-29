@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -34,6 +36,9 @@ import com.vyro.shared.ui.glass.backdrop.highlight.HighlightStyle
 import com.vyro.shared.ui.glass.backdrop.isRenderEffectSupported
 import com.vyro.shared.ui.glass.backdrop.isRuntimeShaderSupported
 import com.vyro.shared.ui.glass.backdrop.shadow.Shadow
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 internal class AndroidGlassSource(val backdrop: LayerBackdrop) : GlassSource
 
@@ -129,6 +134,8 @@ actual fun Modifier.liquidGlassSurface(
     val animTintColor = animateColorAsState(resolvedTint.copy(alpha = effectiveTintAlpha), fade, label = "glassTint")
     val rimColor = GlassTokens.rimColor(isDark)
     val animRimColor = animateColorAsState(rimColor.copy(alpha = highlightAlpha.coerceIn(0f, 1f)), fade, label = "glassRim")
+    val accentColor = MaterialTheme.colorScheme.primary
+    val glassClock = LocalGlassClock.current
 
     val shapeBlock: () -> Shape = remember(shape) { { shape } }
     val effectsBlock: BackdropEffectScope.() -> Unit = remember(saturation, blurPx, lensHeightPx, lensAmountPx) {
@@ -162,12 +169,48 @@ actual fun Modifier.liquidGlassSurface(
     val shadowBlock: (() -> Shadow?)? = remember(outerShadow) {
         if (outerShadow) ({ Shadow(radius = 20.dp, color = Color.Black.copy(alpha = 0.18f)) }) else null
     }
-    val surfaceBlock: DrawScope.() -> Unit = remember {
+    val surfaceBlock: DrawScope.() -> Unit = remember(isDark, accentColor, glassClock) {
         {
             val base = animBaseColor.value
             if (base.alpha > 0f) drawRect(color = base, size = size)
             val tint = animTintColor.value
             if (tint.alpha > 0f) drawRect(color = tint, size = size)
+            if (size.width > 0f && size.height > 0f) {
+                val clock = glassClock
+                val p = clock?.value ?: 0.27f
+                val t = p * 2f * PI.toFloat()
+                val bloomX = size.width * (0.5f + 0.40f * sin(t))
+                val bloomY = size.height * (0.5f + 0.40f * cos(t * 0.8f))
+                drawRect(
+                    brush =
+                        Brush.radialGradient(
+                            colors =
+                                listOf(
+                                    accentColor.copy(alpha = if (isDark) 0.24f else 0.14f),
+                                    Color.Transparent,
+                                ),
+                            center = Offset(bloomX, bloomY),
+                            radius = maxOf(size.width, size.height) * 0.85f,
+                        ),
+                )
+                if (clock != null) {
+                    val slide = 0.5f + 0.5f * sin(t * 2f)
+                    val band = -0.25f + 1.5f * slide
+                    val glossAlpha = if (isDark) 0.17f else 0.26f
+                    drawRect(
+                        brush =
+                            Brush.linearGradient(
+                                0f to Color.Transparent,
+                                (band - 0.18f).coerceIn(0f, 0.96f) to Color.Transparent,
+                                band.coerceIn(0f, 1f) to Color.White.copy(alpha = glossAlpha),
+                                (band + 0.18f).coerceIn(0.04f, 1f) to Color.Transparent,
+                                1f to Color.Transparent,
+                                start = Offset(0f, 0f),
+                                end = Offset(size.width, size.height * 0.9f),
+                            ),
+                    )
+                }
+            }
         }
     }
 

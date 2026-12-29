@@ -31,6 +31,7 @@ import com.materialkolor.material3.dynamicColorScheme
 import com.materialkolor.score.Score
 import com.vyro.shared.settings.Settings
 import com.vyro.shared.settings.ThemePaletteStyle
+import com.vyro.shared.ui.glass.GlassAtmosphereProvider
 import com.vyro.shared.ui.haptics.VyroHapticsProvider
 import com.vyro.shared.ui.settings.IosAppearanceProvider
 import com.vyro.shared.utils.Logger
@@ -110,7 +111,11 @@ fun VyroTheme(
             typography = VyroTypography(),
             shapes = VyroShapes,
             motionScheme = motionScheme,
-            content = { VyroHapticsProvider(content) },
+            content = {
+                GlassAtmosphereProvider {
+                    VyroHapticsProvider(content)
+                }
+            },
         )
     }
 }

@@ -95,6 +95,7 @@ import com.vyro.shared.ui.components.Dialog
 import com.vyro.shared.ui.components.ExpressiveFilterChip
 import com.vyro.shared.ui.components.LazyListScrollbar
 import com.vyro.shared.ui.components.playerGlassBorderStroke
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.playback.retainPlaybackKeyFocus
 import com.vyro.shared.ui.utils.DragScrollableColumn
 import com.vyro.shared.ui.utils.carouselScroll
@@ -318,6 +319,7 @@ fun LyricsShareDialog(
                                 state = textScaleState,
                                 onValueChange = { style = style.copy(textScale = it) },
                                 enabled = !busy,
+                                colors = glassSliderColors(),
                             )
                             Text(stringResource(Res.string.lyrics_share_content_scale, (style.contentScale * 100).roundToInt()))
                             val contentScaleState = rememberSliderState(value = style.contentScale, trackRange = 0.6f..1.35f)
@@ -327,6 +329,7 @@ fun LyricsShareDialog(
                                 state = contentScaleState,
                                 onValueChange = { style = style.copy(contentScale = it) },
                                 enabled = !busy,
+                                colors = glassSliderColors(),
                             )
                             TextButton(
                                 enabled = !busy,

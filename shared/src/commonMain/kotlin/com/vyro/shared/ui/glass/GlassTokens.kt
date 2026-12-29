@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -62,6 +63,17 @@ object GlassTokens {
     // Hairline borders for non-backdrop glass cards and buttons.
     val BorderDark = Color.White.copy(alpha = 0.16f)
     val BorderLight = Color.Black.copy(alpha = 0.10f)
+
+    // Iridescent stops for the slow specular sweeps and accent glows inside glass panels.
+    val IridescentRose = Color(0xFFFF7AD9)
+    val IridescentViolet = Color(0xFF8B7BFF)
+    val IridescentSky = Color(0xFF6FD6FF)
+    val IridescentMint = Color(0xFF6FFFD2)
+    val IridescentGold = Color(0xFFFFD58A)
+
+    // Ambient motion timing shared by the aurora backdrop and the specular rim sweeps.
+    const val AmbientCycleMillis = 24000
+    const val MinimumSheenAlpha = 0.01f
 
     // Live glass physics (matched to CONVX Q16 nav/mini-player spec).
     const val NavVibrancy = 1.8f
@@ -129,18 +141,51 @@ object GlassTokens {
     fun borderColor(isDark: Boolean): Color =
         if (isDark) BorderDark else BorderLight
 
-    fun rimBrush(isDark: Boolean): Brush =
+    /** Top gloss layer of a frosted glass panel. */
+    fun glassTopFill(isDark: Boolean): Color =
+        if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.74f)
+
+    /** Bottom smoked layer of a frosted glass panel. */
+    fun glassBottomFill(isDark: Boolean): Color =
+        if (isDark) Color(0xFF0A0B16).copy(alpha = 0.56f) else Color(0xFFE7EAF7).copy(alpha = 0.40f)
+
+    /** Mid stop between the top gloss and bottom smoke. */
+    fun glassMidFill(isDark: Boolean): Color =
+        if (isDark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.24f)
+
+    fun accentGlowAlpha(isDark: Boolean): Float = if (isDark) 0.30f else 0.20f
+
+    fun secondaryGlowAlpha(isDark: Boolean): Float = if (isDark) 0.24f else 0.16f
+
+    /** Accent tint washed into glass panels, cards and rows. */
+    fun accentTint(accent: Color, isDark: Boolean, alpha: Float? = null): Color =
+        accent.copy(alpha = alpha ?: if (isDark) 0.22f else 0.14f)
+
+    /** Diagonal iridescent stops used by the slow specular rim sweep. */
+    fun iridescentStops(accent: Color, secondary: Color): List<Color> =
+        listOf(
+            Color.White,
+            accent,
+            IridescentSky,
+            IridescentRose,
+            secondary,
+            IridescentMint,
+        )
+
+    fun rimBrush(isDark: Boolean, accent: Color = Color.Unspecified): Brush =
         Brush.verticalGradient(
             if (isDark) {
                 listOf(
-                    Color.White.copy(alpha = 0.42f),
-                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.46f),
+                    (if (accent.isSpecified) accent else Color.White).copy(alpha = if (accent.isSpecified) 0.20f else 0.14f),
+                    IridescentSky.copy(alpha = 0.12f),
                     Color.White.copy(alpha = 0.06f),
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.72f),
-                    Color.White.copy(alpha = 0.25f),
+                    Color.White.copy(alpha = 0.80f),
+                    (if (accent.isSpecified) accent else Color.White).copy(alpha = if (accent.isSpecified) 0.28f else 0.25f),
+                    IridescentSky.copy(alpha = 0.18f),
                     Color.Black.copy(alpha = 0.10f),
                 )
             },

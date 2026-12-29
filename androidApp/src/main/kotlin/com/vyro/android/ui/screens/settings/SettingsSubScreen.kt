@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.luminance
 import com.vyro.shared.ui.components.IconButton
 import com.vyro.shared.ui.components.glassRim
 import androidx.compose.material3.IconButtonDefaults
@@ -68,6 +69,7 @@ import com.vyro.shared.generated.resources.beta_tag
 import com.vyro.shared.ui.LocalIsTv
 import com.vyro.shared.ui.components.CollapsingTopAppBar
 import com.vyro.shared.ui.components.singleLineMarquee
+import com.vyro.shared.ui.glass.glassPressGlow
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.vyro.shared.ui.settings.rememberSettingsPageScrollBehavior
@@ -93,6 +95,7 @@ fun SettingsSubScreen(
 
     Scaffold(
         modifier = scrollBehavior?.let { modifier.nestedScroll(it.nestedScrollConnection) } ?: modifier,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             if (LocalSettingsPageHasTopBar.current) {
@@ -108,7 +111,8 @@ fun SettingsSubScreen(
                     actions = actions,
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
                         ),
                 )
             } else {
@@ -122,8 +126,8 @@ fun SettingsSubScreen(
                     actions = actions,
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
                         ),
                     scrollBehavior = scrollBehavior,
                 )
@@ -265,7 +269,12 @@ internal fun SettingsSubScreenItemRow(
                         color = backgroundColor,
                         shape = shape,
                     ).glassRim(shape)
-                    .tvFocusHighlight(shape)
+                    .glassPressGlow(
+                        interactionSource = interactionSource,
+                        shape = shape,
+                        isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+                        enabled = item.enabled,
+                    ).tvFocusHighlight(shape)
                     .then(
                         if (item.checked != null) {
                             Modifier.toggleable(

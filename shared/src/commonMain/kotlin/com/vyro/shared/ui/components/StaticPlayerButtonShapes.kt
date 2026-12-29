@@ -46,7 +46,14 @@ internal fun playerGroupButtonShapes(
 internal fun playerGroupButtonWidth(height: Dp): Dp = height
 
 val GlassRimBrush =
-    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.05f)))
+    Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = 0.54f),
+            Color(0xFF8FD8FF).copy(alpha = 0.26f),
+            Color(0xFFB39DFF).copy(alpha = 0.20f),
+            Color.White.copy(alpha = 0.08f),
+        ),
+    )
 
 /** Thin light rim that gives the translucent player controls their glass edge (for plain surfaces and icon buttons). */
 internal fun Modifier.playerGlassBorder(shape: Shape): Modifier = border(width = 1.dp, brush = GlassRimBrush, shape = shape)

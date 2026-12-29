@@ -28,14 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vyro.shared.ui.glass.GlassTokens
 import com.vyro.shared.ui.glass.LocalPageGlass
 import com.vyro.shared.ui.glass.glassChromeShadow
+import com.vyro.shared.ui.glass.glassPressGlow
 import com.vyro.shared.ui.glass.glassPressScale
-import com.vyro.shared.ui.glass.liquidGlassSurface
+import com.vyro.shared.ui.glass.glassShimmerRim
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.ElevatedButton as M3ElevatedButton
 import androidx.compose.material3.ExtendedFloatingActionButton as M3ExtendedFloatingActionButton
@@ -63,6 +65,23 @@ private fun isGlassDark(): Boolean = MaterialTheme.colorScheme.surface.luminance
 @Composable
 private fun glassRimStroke(isDark: Boolean = isGlassDark()): BorderStroke =
     BorderStroke(1.dp, GlassTokens.rimBrush(isDark))
+
+@Composable
+private fun Modifier.glassButtonMotion(
+    interactionSource: MutableInteractionSource,
+    shape: Shape,
+    isDark: Boolean,
+    accent: Color = Color.Unspecified,
+    enabled: Boolean = true,
+    pressedScale: Float = GlassTokens.ButtonPressedScale,
+): Modifier =
+    glassPressGlow(
+        interactionSource = interactionSource,
+        shape = shape,
+        isDark = isDark,
+        accent = if (accent.isSpecified && accent.alpha > 0.05f) accent else MaterialTheme.colorScheme.primary,
+        enabled = enabled,
+    ).glassPressScale(interactionSource, enabled = enabled, pressedScale = pressedScale)
 
 @Composable
 private fun glassProminentColors(colors: ButtonColors): ButtonColors {
@@ -132,7 +151,7 @@ fun Button(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     M3Button(
         onClick = onClick,
-        modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled),
+        modifier = modifier.glassButtonMotion(resolvedInteraction, shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = glassProminentColors(colors),
@@ -161,7 +180,7 @@ fun Button(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     M3Button(
         onClick = onClick,
-        modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled),
+        modifier = modifier.glassButtonMotion(resolvedInteraction, shapes.shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shapes = shapes,
         colors = glassProminentColors(colors),
@@ -190,7 +209,7 @@ fun FilledTonalButton(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     M3FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled),
+        modifier = modifier.glassButtonMotion(resolvedInteraction, shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = glassTonalColors(colors),
@@ -219,7 +238,7 @@ fun FilledTonalButton(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     M3FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled),
+        modifier = modifier.glassButtonMotion(resolvedInteraction, shapes.shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shapes = shapes,
         colors = glassTonalColors(colors),
@@ -248,7 +267,7 @@ fun OutlinedButton(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     M3OutlinedButton(
         onClick = onClick,
-        modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled),
+        modifier = modifier.glassButtonMotion(resolvedInteraction, shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = glassOutlinedColors(colors),
@@ -277,7 +296,7 @@ fun OutlinedButton(
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
     M3OutlinedButton(
         onClick = onClick,
-        modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled),
+        modifier = modifier.glassButtonMotion(resolvedInteraction, shapes.shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shapes = shapes,
         colors = glassOutlinedColors(colors),
@@ -364,8 +383,8 @@ fun ElevatedButton(
         onClick = onClick,
         modifier =
             modifier
-                .glassPressScale(resolvedInteraction, enabled = enabled)
-                .glassChromeShadow(shape, elevation = 6.dp, alpha = 0.16f),
+                .glassChromeShadow(shape, elevation = 6.dp, alpha = 0.16f)
+                .glassButtonMotion(resolvedInteraction, shape, isDark, accent = colors.containerColor, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = glassTonalColors(colors),
@@ -401,8 +420,12 @@ fun FloatingActionButton(
         onClick = onClick,
         modifier =
             modifier
-                .glassPressScale(resolvedInteraction, pressedScale = GlassTokens.IconButtonPressedScale)
-                .navGlass(shape),
+                .glassButtonMotion(
+                    interactionSource = resolvedInteraction,
+                    shape = shape,
+                    isDark = isDark,
+                    pressedScale = GlassTokens.IconButtonPressedScale,
+                ).navGlass(shape),
         shape = shape,
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -431,8 +454,12 @@ fun SmallFloatingActionButton(
         onClick = onClick,
         modifier =
             modifier
-                .glassPressScale(resolvedInteraction, pressedScale = GlassTokens.IconButtonPressedScale)
-                .navGlass(shape),
+                .glassButtonMotion(
+                    interactionSource = resolvedInteraction,
+                    shape = shape,
+                    isDark = isDark,
+                    pressedScale = GlassTokens.IconButtonPressedScale,
+                ).navGlass(shape),
         shape = shape,
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -465,8 +492,12 @@ fun ExtendedFloatingActionButton(
         onClick = onClick,
         modifier =
             modifier
-                .glassPressScale(resolvedInteraction)
-                .navGlass(shape),
+                .glassButtonMotion(
+                    interactionSource = resolvedInteraction,
+                    shape = shape,
+                    isDark = isDark,
+                    pressedScale = GlassTokens.ButtonPressedScale,
+                ).navGlass(shape),
         expanded = expanded,
         shape = shape,
         containerColor = Color.Transparent,
@@ -507,7 +538,15 @@ fun IconToggleButton(
         M3IconToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled, pressedScale = GlassTokens.IconButtonPressedScale).then(glassModifier),
+            modifier =
+                modifier
+                    .glassButtonMotion(
+                        interactionSource = resolvedInteraction,
+                        shape = shapes.shape,
+                        isDark = isGlassDark(),
+                        enabled = enabled,
+                        pressedScale = GlassTokens.IconButtonPressedScale,
+                    ).then(glassModifier),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,
             interactionSource = resolvedInteraction,
@@ -546,7 +585,15 @@ fun FilledTonalIconToggleButton(
         M3FilledTonalIconToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled, pressedScale = GlassTokens.IconButtonPressedScale).then(glassModifier),
+            modifier =
+                modifier
+                    .glassButtonMotion(
+                        interactionSource = resolvedInteraction,
+                        shape = shapes.shape,
+                        isDark = isGlassDark(),
+                        enabled = enabled,
+                        pressedScale = GlassTokens.IconButtonPressedScale,
+                    ).then(glassModifier),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,
             interactionSource = resolvedInteraction,
@@ -577,7 +624,15 @@ fun FilledIconToggleButton(
         M3FilledIconToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled, pressedScale = GlassTokens.IconButtonPressedScale).then(glassModifier),
+            modifier =
+                modifier
+                    .glassButtonMotion(
+                        interactionSource = resolvedInteraction,
+                        shape = shapes.shape,
+                        isDark = isGlassDark(),
+                        enabled = enabled,
+                        pressedScale = GlassTokens.IconButtonPressedScale,
+                    ).then(glassModifier),
             enabled = enabled,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
             interactionSource = resolvedInteraction,
@@ -613,12 +668,35 @@ fun ToggleButton(
     val neutral = !checked && glassColors.containerColor.isNeutralContainer
     val touchSize = LocalMinimumInteractiveComponentSize.current
     val glassModifier =
-        if (neutral) Modifier.keepTouchSize(touchSize).navGlass(shapes.shape) else Modifier
+        if (neutral) {
+            Modifier.keepTouchSize(touchSize).navGlass(shapes.shape)
+        } else {
+            Modifier.glassShimmerRim(
+                shape = shapes.shape,
+                isDark = isDark,
+                accent =
+                    if (glassColors.containerColor.isSpecified && glassColors.containerColor.alpha > 0.5f) {
+                        glassColors.containerColor
+                    } else {
+                        Color.Unspecified
+                    },
+                width = GlassTokens.EdgeHighlightWidth,
+                strength = 0.50f,
+                includeBaseRim = false,
+            )
+        }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if (neutral) Dp.Unspecified else touchSize) {
         M3ToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = modifier.glassPressScale(resolvedInteraction, enabled = enabled).then(glassModifier),
+            modifier =
+                modifier
+                    .glassButtonMotion(
+                        interactionSource = resolvedInteraction,
+                        shape = shapes.shape,
+                        isDark = isDark,
+                        enabled = enabled,
+                    ).then(glassModifier),
             enabled = enabled,
             shapes = shapes,
             colors = if (neutral) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else glassColors,

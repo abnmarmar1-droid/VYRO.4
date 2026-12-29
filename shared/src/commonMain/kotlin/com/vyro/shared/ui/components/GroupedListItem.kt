@@ -29,22 +29,22 @@ fun GroupedListItem(
             container = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         )
 
+    val shape =
+        if (isCurrent) {
+            CircleShape
+        } else {
+            RoundedCornerShape(
+                topStart = topRadius,
+                topEnd = topRadius,
+                bottomStart = bottomRadius,
+                bottomEnd = bottomRadius,
+            )
+        }
     Box(modifier.padding(bottom = if (index < count - 1) 3.dp else 0.dp)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape =
-                if (isCurrent) {
-                    CircleShape
-                } else {
-                    RoundedCornerShape(
-                        topStart = topRadius,
-                        topEnd = topRadius,
-                        bottomStart = bottomRadius,
-                        bottomEnd = bottomRadius,
-                    )
-                },
+            modifier = Modifier.fillMaxWidth().glassRim(shape),
+            shape = shape,
             color = colors.container,
-            border = playerGlassBorderStroke(),
             content = content,
         )
     }

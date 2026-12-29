@@ -22,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import com.vyro.shared.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -428,6 +430,7 @@ fun TokenLoginScreen(
 
     Scaffold(
         modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(Res.string.token_login_title)) },
@@ -436,6 +439,11 @@ fun TokenLoginScreen(
                         Icon(VyroIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                 },
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+                    ),
             )
         },
     ) { padding ->

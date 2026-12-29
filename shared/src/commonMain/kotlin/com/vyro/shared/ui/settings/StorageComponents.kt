@@ -59,6 +59,7 @@ import com.vyro.shared.generated.resources.storage_in_total
 import com.vyro.shared.storage.storageUsageFraction
 import com.vyro.shared.ui.components.AlertDialog
 import com.vyro.shared.ui.components.playerGlassBorderStroke
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.playback.retainPlaybackKeyFocus
@@ -292,6 +293,7 @@ fun StorageSliderRow(
                     onValueChange = { draft = it },
                     onValueChangeFinished = { onValueChangeFinished(draft) },
                     enabled = enabled,
+                    colors = glassSliderColors(),
                     modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth().semantics { contentDescription = title },
                 )
             }

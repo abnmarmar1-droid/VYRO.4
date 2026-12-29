@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.luminance
 import com.vyro.shared.ui.components.IconButton
 import com.vyro.shared.ui.components.glassRim
 import androidx.compose.material3.IconButtonDefaults
@@ -112,9 +113,11 @@ import com.vyro.shared.ui.components.ExpressiveSwitch
 import com.vyro.shared.ui.components.RefreshIndicator
 import com.vyro.shared.ui.components.SwipeBackLayout
 import com.vyro.shared.ui.components.focusOutline
-import com.vyro.shared.ui.components.playerGlassBorderStroke
 import com.vyro.shared.ui.components.singleLineMarquee
 import com.vyro.shared.ui.equalizer.MetroEqScreen
+import com.vyro.shared.ui.glass.glassChromeShadow
+import com.vyro.shared.ui.glass.glassFrostedPanel
+import com.vyro.shared.ui.glass.glassPressGlow
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.menu.ExpressiveSelectionMenu
@@ -244,7 +247,6 @@ internal fun SharedSettingsRegistryScreen(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surface)
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 spacing = 0.dp,
                 firstPane = {
@@ -293,11 +295,23 @@ internal fun SharedSettingsRegistryScreen(
                                 Icon(VyroIcons.Default.Close, stringResource(Res.string.close))
                             }
                         }
+                        val detailShape = RoundedCornerShape(28.dp)
+                        val detailDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
                         Surface(
-                            border = playerGlassBorderStroke(),
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                            shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .glassChromeShadow(detailShape, elevation = 12.dp, alpha = 0.20f)
+                                    .glassFrostedPanel(
+                                        shape = detailShape,
+                                        isDark = detailDark,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        tintAlpha = if (detailDark) 0.18f else 0.11f,
+                                        rimStrength = if (detailDark) 0.48f else 0.64f,
+                                    ),
+                            shape = detailShape,
+                            color = Color.Transparent,
                         ) {
                             PredictiveNavigationContent(
                                 targetState = detailPageId,
@@ -395,7 +409,7 @@ private fun CompactSettingsHome(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = Color.Transparent,
         topBar = {
             CollapsingTopAppBar(
                 title = host.title ?: stringResource(Res.string.settings).takeUnless { host.platform == SettingsPlatform.DESKTOP },
@@ -423,8 +437,8 @@ private fun CompactSettingsHome(
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -484,7 +498,7 @@ private fun CompactSettingsDetail(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = Color.Transparent,
         topBar = {
             CollapsingTopAppBar(
                 title = page.title,
@@ -507,8 +521,8 @@ private fun CompactSettingsDetail(
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -1154,11 +1168,11 @@ private fun SettingsItemRow(
         return
     }
     if (item.control == SettingsControl.CUSTOM) {
+        val customShape = connectedShape(first, last, outer = 20.dp, inner = 5.dp)
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+            modifier = Modifier.fillMaxWidth().glassRim(customShape),
+            shape = customShape,
             color = MaterialTheme.colorScheme.settingsRowContainerColor(),
-            border = playerGlassBorderStroke(),
         ) {
             Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
                 item.customContent?.invoke(onSettingValueChanged)
@@ -1205,7 +1219,13 @@ private fun SettingsItemRow(
                     .heightIn(min = 72.dp)
                     .clip(shape)
                     .background(background)
-                    .focusOutline(shape)
+                    .glassRim(shape)
+                    .glassPressGlow(
+                        interactionSource = interactionSource,
+                        shape = shape,
+                        isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+                        enabled = interactive,
+                    ).focusOutline(shape)
                     .then(
                         if (item.control == SettingsControl.SWITCH && item.checked != null) {
                             Modifier.toggleable(

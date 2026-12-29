@@ -26,7 +26,6 @@ import com.vyro.shared.ui.components.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +69,7 @@ import com.vyro.shared.generated.resources.lyrics_offset_later
 import com.vyro.shared.generated.resources.milliseconds_unit
 import com.vyro.shared.generated.resources.settings_reset_to_default
 import com.vyro.shared.ui.LocalIsTv
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.playback.retainPlaybackKeyFocus
 import com.vyro.shared.ui.tv.tvFocusHighlight
@@ -279,14 +279,7 @@ fun LyricsOffsetEditor(
                 sliderState.value = it
                 setOffset((it / OFFSET_STEP_MS).roundToInt() * OFFSET_STEP_MS)
             },
-            colors =
-                SliderDefaults.colors(
-                    thumbColor = contentColor,
-                    activeTrackColor = contentColor,
-                    inactiveTrackColor = contentColor.copy(alpha = 0.24f),
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                ),
+            colors = glassSliderColors(showTicks = false, accent = contentColor),
             modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth().semantics { contentDescription = title },
         )
     }

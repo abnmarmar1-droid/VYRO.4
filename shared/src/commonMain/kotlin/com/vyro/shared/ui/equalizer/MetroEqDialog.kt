@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.vyro.shared.ui.glass.glassDialogSurface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.vyro.shared.generated.resources.Res
@@ -49,8 +51,13 @@ fun MetroEqDialog(
     ) {
         Surface(
             shape = AlertDialogDefaults.shape,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.heightIn(max = 800.dp).fillMaxHeight(0.9f),
+            color = Color.Transparent,
+            tonalElevation = 0.dp,
+            modifier =
+                Modifier
+                    .heightIn(max = 800.dp)
+                    .fillMaxHeight(0.9f)
+                    .glassDialogSurface(AlertDialogDefaults.shape),
         ) {
             Column {
                 Row(

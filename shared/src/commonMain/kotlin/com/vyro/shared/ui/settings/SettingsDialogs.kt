@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.ui.graphics.Color
 import com.vyro.shared.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.vyro.shared.generated.resources.*
 import com.vyro.shared.ui.components.BasicAlertDialog
 import com.vyro.shared.ui.components.playerGlassBorderStroke
+import com.vyro.shared.ui.glass.glassDialogSurface
+import com.vyro.shared.ui.glass.glassSliderColors
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.playback.retainPlaybackKeyFocus
 import kotlinx.coroutines.cancel
@@ -61,10 +64,13 @@ internal fun SettingsDialogSurface(
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
-            border = playerGlassBorderStroke(),
-            modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
+            modifier =
+                Modifier
+                    .widthIn(min = 280.dp, max = 560.dp)
+                    .glassDialogSurface(MaterialTheme.shapes.extraLarge),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color.Transparent,
+            tonalElevation = 0.dp,
         ) {
             content()
         }
@@ -97,6 +103,7 @@ internal fun SettingsSliderDialog(
             Slider(
                 state = sliderState,
                 onValueChange = { value = it },
+                colors = glassSliderColors(showTicks = false),
                 modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth(),
                 track = { state ->
                     SliderDefaults.Track(

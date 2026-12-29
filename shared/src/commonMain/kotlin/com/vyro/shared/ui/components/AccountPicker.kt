@@ -53,10 +53,10 @@ private fun AccountPickerItem(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(12.dp)
     Card(
-        border = playerGlassBorderStroke(),
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().glassRim(shape),
+        shape = shape,
         colors =
             CardDefaults.cardColors(
                 containerColor =

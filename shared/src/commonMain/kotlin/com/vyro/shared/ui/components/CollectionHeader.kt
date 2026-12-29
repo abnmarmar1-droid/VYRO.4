@@ -93,10 +93,10 @@ fun CollectionInfoCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val cardShape = collectionInfoCardShape()
     Surface(
-        border = playerGlassBorderStroke(),
-        modifier = modifier.fillMaxWidth(),
-        shape = collectionInfoCardShape(),
+        modifier = modifier.fillMaxWidth().glassRim(cardShape),
+        shape = cardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), content = content)

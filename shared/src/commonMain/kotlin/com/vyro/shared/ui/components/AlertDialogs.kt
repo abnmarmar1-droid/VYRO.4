@@ -3,15 +3,19 @@ package com.vyro.shared.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.vyro.shared.ui.glass.glassDialogSurface
 import androidx.compose.material3.AlertDialog as MaterialAlertDialog
 import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
 
@@ -53,6 +57,14 @@ fun AlertDialog(
     outlineActions: Boolean = true,
 ) {
     val density = LocalDensity.current
+    val glassy = containerColor == AlertDialogDefaults.containerColor
+    val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+    val dialogModifier =
+        if (glassy) {
+            modifier.popupMotion().glassDialogSurface(shape, isDark)
+        } else {
+            modifier.popupMotion()
+        }
     val scaled = { slot: @Composable () -> Unit -> @Composable { WithDensity(density, slot) } }
     // Material buttons only draw a faint focus layer; outline the focused action for remotes and keyboards.
     val action = { slot: @Composable () -> Unit ->
@@ -63,17 +75,17 @@ fun AlertDialog(
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = action(confirmButton),
-        modifier = modifier.popupMotion(),
+        modifier = dialogModifier,
         dismissButton = dismissButton?.let(action),
         icon = icon?.let(scaled),
         title = title?.let(scaled),
         text = text?.let(scaled),
         shape = shape,
-        containerColor = containerColor,
+        containerColor = if (glassy) Color.Transparent else containerColor,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
-        tonalElevation = tonalElevation,
+        tonalElevation = if (glassy) 0.dp else tonalElevation,
         properties = properties,
     )
 }

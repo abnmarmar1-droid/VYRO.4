@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.vyro.android.extensions.findActivity
 import com.vyro.android.locale.AppLocale
@@ -65,6 +65,7 @@ import com.vyro.shared.ui.settings.SettingsHostChoice
 import com.vyro.shared.ui.settings.SettingsPageId
 import com.vyro.shared.ui.settings.SettingsPlatform
 import com.vyro.shared.ui.settings.SharedSettingsHost
+import com.vyro.shared.ui.theme.glassBackdrop
 import com.vyro.shared.utils.isCrashReportingAvailable
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -345,7 +346,7 @@ internal fun OnboardingScreen(
     val content = pageContent(safePageIndex)
     val previousContent = if (safePageIndex > 0) pageContent(safePageIndex - 1) else null
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier = Modifier.fillMaxSize().glassBackdrop(), color = Color.Transparent) {
         OnboardingContent(
             content = content,
             previousContent = previousContent,

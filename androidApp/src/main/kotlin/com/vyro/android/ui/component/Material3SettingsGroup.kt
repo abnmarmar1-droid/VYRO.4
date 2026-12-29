@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vyro.shared.ui.components.focusOutline
 import com.vyro.shared.ui.components.glassRim
+import com.vyro.shared.ui.glass.glassPressGlow
 import com.vyro.shared.ui.haptics.HapticEvent
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
 import com.vyro.shared.ui.settings.settingsRowContainerColor
@@ -156,7 +158,12 @@ private fun Material3SettingsItemRow(
                 .clip(shape)
                 .background(color = backgroundColor)
                 .glassRim(shape)
-                .focusOutline(shape)
+                .glassPressGlow(
+                    interactionSource = interactionSource,
+                    shape = shape,
+                    isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+                    enabled = item.enabled,
+                ).focusOutline(shape)
                 .then(
                     if (item.checked != null) {
                         Modifier.toggleable(

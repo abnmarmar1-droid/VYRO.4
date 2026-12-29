@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -57,6 +58,8 @@ import com.vyro.shared.generated.resources.Res
 import com.vyro.shared.generated.resources.bottom_sheet_pane_title
 import com.vyro.shared.generated.resources.dismiss
 import com.vyro.shared.generated.resources.expand
+import com.vyro.shared.ui.glass.glassChromeShadow
+import com.vyro.shared.ui.glass.glassFrostedPanel
 import com.vyro.shared.ui.navigation.LocalNavigationContainerState
 import com.vyro.shared.ui.navigation.blockInput
 import com.vyro.shared.ui.theme.ComponentShapes
@@ -149,6 +152,23 @@ fun ModalBottomSheet(
     val scrimAlpha by animateFloatAsState(if (visible) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
     val containers = LocalNavigationContainerState.current
     remember { containers?.takePopupSource() }
+    val glassy = containerColor.alpha < 0.99f
+    val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+    val surfaceColor = if (glassy) Color.Transparent else containerColor
+    val glassModifier =
+        if (glassy) {
+            Modifier
+                .glassChromeShadow(shape, elevation = 16.dp, alpha = 0.24f)
+                .glassFrostedPanel(
+                    shape = shape,
+                    isDark = isDark,
+                    tint = MaterialTheme.colorScheme.primary,
+                    tintAlpha = if (isDark) 0.24f else 0.14f,
+                    rimStrength = if (isDark) 0.52f else 0.70f,
+                )
+        } else {
+            Modifier
+        }
     ModalSheetDialog(onDismissRequest = dismissSheet, properties = properties, contentColor = contentColor) { backProgress ->
         CompositionLocalProvider(LocalDensity provides density) {
             Box(Modifier.fillMaxSize().blockInput(!requestedVisible || !sheetState.acceptsInput)) {
@@ -201,7 +221,8 @@ fun ModalBottomSheet(
                                         } else {
                                             Modifier
                                         },
-                                    ).semantics {
+                                    ).then(glassModifier)
+                                    .semantics {
                                         isTraversalGroup = true
                                         paneTitle = sheetLabel
                                         dismiss {
@@ -218,9 +239,9 @@ fun ModalBottomSheet(
                                         }
                                     },
                             shape = shape,
-                            color = containerColor,
+                            color = surfaceColor,
                             contentColor = contentColor,
-                            tonalElevation = tonalElevation,
+                            tonalElevation = if (glassy) 0.dp else tonalElevation,
                         ) {
                             Column(
                                 Modifier

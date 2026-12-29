@@ -6,7 +6,6 @@
 package com.vyro.android.ui.component
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.vyro.android.ui.theme.VYROShapes
+import com.vyro.shared.ui.components.glassRim
 import com.vyro.shared.ui.haptics.HapticEvent
 import com.vyro.shared.ui.haptics.rememberVyroHaptics
 import com.vyro.shared.ui.tv.tvFocusHighlight
@@ -56,14 +56,13 @@ fun Material3CardsGroup(
 
         headerContent?.let { header ->
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().glassRim(VYROShapes.card),
                 shape = VYROShapes.card,
                 colors =
                     CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                border = BorderStroke(1.dp, com.vyro.shared.ui.components.GlassRimBrush),
             ) {
                 header()
             }
@@ -83,14 +82,14 @@ fun Material3CardsGroup(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .animateContentSize(),
+                            .animateContentSize()
+                            .glassRim(shape),
                     shape = shape,
                     colors =
                         CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    border = BorderStroke(1.dp, com.vyro.shared.ui.components.GlassRimBrush),
                 ) {
                     Material3CardItemRow(item = item)
                 }

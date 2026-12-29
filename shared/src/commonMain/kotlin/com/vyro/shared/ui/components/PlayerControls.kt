@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -197,6 +199,23 @@ fun PlayerPrimaryControls(
     val playShape = if (useRoundedRect) RoundedCornerShape(16.dp) else CircleShape
     val iconSize = if (isCompact) 20.dp else 24.dp
     val loadingText = stringResource(Res.string.loading)
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val sideTintOpacity = if (isDark) 0.42f else 0.58f
+    val playTintOpacity = if (isDark) 0.62f else 0.76f
+    val sideGlassColors =
+        ButtonDefaults.filledTonalButtonColors(
+            containerColor = Color.Transparent,
+            contentColor = sideButtonContentColor,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = sideButtonContentColor.copy(alpha = 0.38f),
+        )
+    val playGlassColors =
+        ButtonDefaults.filledTonalButtonColors(
+            containerColor = Color.Transparent,
+            contentColor = centerButtonContentColor,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = centerButtonContentColor.copy(alpha = 0.38f),
+        )
 
     Row(
         modifier = modifier.wrapContentWidth(Alignment.CenterHorizontally),
@@ -207,19 +226,16 @@ fun PlayerPrimaryControls(
             onClick = { onSkipPrevious?.invoke() },
             enabled = onSkipPrevious != null,
             shapes = ButtonDefaults.shapes(shape = sideShape),
-            border = playerGlassBorderStroke(),
+            border = BorderStroke(0.dp, Color.Transparent),
             interactionSource = prevInteractionSource,
-            colors =
-                ButtonDefaults.filledTonalButtonColors(
-                    containerColor = sideButtonContainerColor.copy(alpha = 0.8f),
-                    contentColor = sideButtonContentColor,
-                ),
+            colors = sideGlassColors,
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             modifier =
                 Modifier
                     .height(effectiveSideButtonHeight)
                     .pointerHoverIcon(PointerIcon.Hand)
                     .width(effectiveSideButtonHeight)
+                    .navGlass(sideShape, tint = sideButtonContainerColor, tintOpacity = sideTintOpacity)
                     .tvFocusHighlight(sideShape, scale = 1f)
                     .playerControlBlend(),
         ) {
@@ -234,13 +250,9 @@ fun PlayerPrimaryControls(
                 onTogglePlay()
             },
             shapes = ButtonDefaults.shapes(shape = playShape),
-            border = playerGlassBorderStroke(),
+            border = BorderStroke(0.dp, Color.Transparent),
             interactionSource = playPauseInteractionSource,
-            colors =
-                ButtonDefaults.filledTonalButtonColors(
-                    containerColor = centerButtonContainerColor,
-                    contentColor = centerButtonContentColor,
-                ),
+            colors = playGlassColors,
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             modifier =
                 Modifier
@@ -248,6 +260,7 @@ fun PlayerPrimaryControls(
                     .pointerHoverIcon(PointerIcon.Hand)
                     .widthIn(min = minPlayWidth)
                     .weight(playPauseWeight)
+                    .navGlass(playShape, tint = centerButtonContainerColor, tintOpacity = playTintOpacity)
                     .tvFocusHighlight(playShape, scale = 1f, color = centerButtonContentColor)
                     .then(
                         if (playPauseFocusRequester != null) {
@@ -340,19 +353,16 @@ fun PlayerPrimaryControls(
             onClick = { onSkipNext?.invoke() },
             enabled = onSkipNext != null,
             shapes = ButtonDefaults.shapes(shape = sideShape),
-            border = playerGlassBorderStroke(),
+            border = BorderStroke(0.dp, Color.Transparent),
             interactionSource = nextInteractionSource,
-            colors =
-                ButtonDefaults.filledTonalButtonColors(
-                    containerColor = sideButtonContainerColor.copy(alpha = 0.85f),
-                    contentColor = sideButtonContentColor,
-                ),
+            colors = sideGlassColors,
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             modifier =
                 Modifier
                     .height(effectiveSideButtonHeight)
                     .pointerHoverIcon(PointerIcon.Hand)
                     .width(effectiveSideButtonHeight)
+                    .navGlass(sideShape, tint = sideButtonContainerColor, tintOpacity = sideTintOpacity)
                     .tvFocusHighlight(sideShape, scale = 1f)
                     .playerControlBlend(),
         ) {
