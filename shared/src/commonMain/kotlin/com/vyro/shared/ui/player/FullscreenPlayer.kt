@@ -747,59 +747,6 @@ private fun FullscreenControlsOverlay(
                 }
             }
         }
-        }
-
-        if (isModeCarouselOpen) {
-            FullscreenModeCarouselOverlay(
-                currentMode = activeMode,
-                onSelectMode = { selected ->
-                    activeMode = selected
-                    Settings.shared.fullscreenPlayerMode = selected
-                    isModeCarouselOpen = false
-                },
-                onDismiss = { isModeCarouselOpen = false },
-                renderModePreview = { previewMode ->
-                    if (previewMode == FullscreenPlayerMode.STANDARD) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(Color.Black),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (currentSong?.displayThumbnail != null) {
-                                AsyncImage(
-                                    url = currentSong.displayThumbnail,
-                                    contentDescription = stringResource(Res.string.album_art),
-                                    modifier =
-                                        Modifier
-                                            .fillMaxHeight(0.7f)
-                                            .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(20.dp)),
-                                    contentScale = ContentScale.Crop,
-                                )
-                            }
-                        }
-                    } else {
-                        StandbyModePlayer(
-                            mode = previewMode,
-                            viewModel = viewModel,
-                            currentSong = currentSong,
-                            isPlaying = isPlaying,
-                            duration = duration,
-                            isLiked = isLiked,
-                            uiState = uiState,
-                            canControlPlayback = false,
-                            isCasting = isCasting,
-                            isBuffering = isBuffering,
-                            onToggleLike = {},
-                            onToggleFullscreen = {},
-                            onShowPlayerMenu = {},
-                            onOpenCast = {},
-                            onOpenModeSwitcher = {},
-                            isPreview = true,
-                        )
-                    }
-                },
-            )
-        }
     }
 }
 
