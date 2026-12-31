@@ -992,6 +992,38 @@
     <!-- Appearance Settings -->
     <!-- Translators: Heading for appearance in the Appearance settings. -->
     <string name="appearance_title">Appearance</string>
+    <!-- Translators: Heading for the accessibility section in the Appearance settings. -->
+    <string name="accessibility_title">Accessibility</string>
+    <!-- Translators: Option label for animation level in the accessibility settings. -->
+    <string name="accessibility_motion">Motion</string>
+    <!-- Translators: Supporting text for the motion level option in the accessibility settings. -->
+    <string name="accessibility_motion_description">Control transitions and decorative animations</string>
+    <!-- Translators: Full animation level in the accessibility settings. -->
+    <string name="accessibility_motion_full">Full motion</string>
+    <!-- Translators: Reduced animation level in the accessibility settings. -->
+    <string name="accessibility_motion_reduced">Reduced motion</string>
+    <!-- Translators: Disabled decorative animation level in the accessibility settings. -->
+    <string name="accessibility_motion_off">Turn off non-essential motion</string>
+    <!-- Translators: Option label for contrast level in the accessibility settings. -->
+    <string name="accessibility_contrast">Contrast</string>
+    <!-- Translators: Supporting text for the contrast level option in the accessibility settings. -->
+    <string name="accessibility_contrast_description">Increase text, border and icon contrast</string>
+    <!-- Translators: Default contrast level in the accessibility settings. -->
+    <string name="accessibility_contrast_default">Default</string>
+    <!-- Translators: High contrast level in the accessibility settings. -->
+    <string name="accessibility_contrast_high">High contrast</string>
+    <!-- Translators: Option label for text size in the accessibility settings. -->
+    <string name="accessibility_text_size">Text size</string>
+    <!-- Translators: Supporting text for the text size option in the accessibility settings. -->
+    <string name="accessibility_text_size_description">Scale text on top of the system font size</string>
+    <!-- Translators: Follow the system font size option in the accessibility settings. -->
+    <string name="accessibility_text_size_system">System</string>
+    <!-- Translators: Small text size option in the accessibility settings. -->
+    <string name="accessibility_text_size_small">Small</string>
+    <!-- Translators: Default text size option in the accessibility settings. -->
+    <string name="accessibility_text_size_default">Default</string>
+    <!-- Translators: Large text size option in the accessibility settings. -->
+    <string name="accessibility_text_size_large">Large</string>
     <!-- Translators: Option or section label for theme in the Appearance settings. -->
     <string name="appearance_theme">Theme</string>
     <!-- Translators: Option or section label for style in the Appearance settings. -->
@@ -5858,4 +5890,11 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">VYRO uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <string name="fullscreen_mode_standard">Standard</string>
+    <string name="fullscreen_mode_wave_lyrics">Wave Dynamic Light</string>
+    <string name="fullscreen_mode_focus_clock">Focus Clock</string>
+    <string name="fullscreen_mode_colorful_vinyl">Colorful Vinyl</string>
+    <string name="fullscreen_mode_minimalist_album">Minimalist Square Album</string>
+    <string name="fullscreen_switch_mode">Switch display mode</string>
+    <string name="focus_clock_tap_hint">Tap timer to start or pause • Long press to reset</string>
 </resources>

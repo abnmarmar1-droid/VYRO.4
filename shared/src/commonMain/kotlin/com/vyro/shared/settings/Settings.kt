@@ -14,6 +14,9 @@ import com.vyro.shared.BuildConfig
 import com.vyro.shared.api.lyrics.AiProviderPresets
 import com.vyro.shared.auth.hasSupportedYouTubeAuthCookie
 import com.vyro.shared.backup.AutoBackupFrequency
+import com.vyro.shared.constants.AccessibilityContrastLevelKey
+import com.vyro.shared.constants.AccessibilityFontScaleModeKey
+import com.vyro.shared.constants.AccessibilityMotionLevelKey
 import com.vyro.shared.constants.ActiveLyricsAboveArtworkKey
 import com.vyro.shared.constants.ActiveLyricsTextPositionKey
 import com.vyro.shared.constants.AiSlopBlocklistCacheKey
@@ -391,6 +394,16 @@ class Settings(
     var animatedGradient by preference(true)
     var appIcon by preference(AppIconKey, "ORIGINAL")
     var enableHapticFeedback by preference(EnableHapticFeedbackKey, true)
+    var accessibilityMotionLevel by preference(AccessibilityMotionLevelKey, VyroMotionLevel.FULL)
+    var accessibilityContrastLevel by preference(AccessibilityContrastLevelKey, VyroContrastLevel.DEFAULT)
+    var accessibilityFontScaleMode by preference(AccessibilityFontScaleModeKey, VyroFontScaleMode.SYSTEM)
+
+    /** Contrast passed to MaterialKolor, combining the user's choice with the system setting. */
+    fun effectiveContrastLevel(systemContrast: Double = 0.0): Double =
+        maxOf(
+            systemContrast.coerceIn(0.0, 1.0),
+            if (accessibilityContrastLevel == VyroContrastLevel.HIGH) 0.6 else 0.0,
+        )
 
     var appLayout by preference(AppLayout.EXPRESS)
     var showMiniplayer by preference(false)
@@ -413,6 +426,7 @@ class Settings(
     var miniplayerFocusMode by preference(false)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
+    var fullscreenPlayerMode by preference(FullscreenPlayerModeKey, FullscreenPlayerMode.STANDARD)
     var castEnabled by preference(CastEnabledKey, true)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)

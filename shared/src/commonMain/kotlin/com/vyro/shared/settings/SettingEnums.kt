@@ -69,6 +69,14 @@ enum class PlayerThumbnailStyle {
     CANVAS,
 }
 
+enum class FullscreenPlayerMode {
+    STANDARD,
+    WAVE_LYRICS,
+    FOCUS_CLOCK,
+    COLORFUL_VINYL,
+    MINIMALIST_ALBUM,
+}
+
 enum class PlayerBackgroundStyle {
     BLURRED_ARTWORK,
     SOLID,
@@ -213,3 +221,26 @@ enum class GridItemSize {
 }
 
 enum class SongShareLink { YOUTUBE_MUSIC, SONG_LINK }
+
+/** User-controlled animation level; system reduce-motion is resolved on top of this. */
+enum class VyroMotionLevel {
+    FULL,
+    REDUCED,
+    OFF,
+}
+
+/** User-controlled contrast level applied to the generated colour scheme and glass surfaces. */
+enum class VyroContrastLevel {
+    DEFAULT,
+    HIGH,
+}
+
+/** Text scale override; SYSTEM keeps the platform's font scale. */
+enum class VyroFontScaleMode(
+    val factor: Float,
+) {
+    SYSTEM(1f),
+    SMALL(0.9f),
+    DEFAULT(1f),
+    LARGE(1.15f),
+}

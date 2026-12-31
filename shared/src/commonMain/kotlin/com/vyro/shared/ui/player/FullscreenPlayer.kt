@@ -100,6 +100,7 @@ import com.vyro.shared.generated.resources.album_art
 import com.vyro.shared.generated.resources.close
 import com.vyro.shared.generated.resources.enter_pip
 import com.vyro.shared.generated.resources.exit_fullscreen
+import com.vyro.shared.generated.resources.fullscreen_switch_mode
 import com.vyro.shared.generated.resources.more_options
 import com.vyro.shared.generated.resources.pause
 import com.vyro.shared.generated.resources.play
@@ -108,6 +109,7 @@ import com.vyro.shared.generated.resources.unknown
 import com.vyro.shared.model.RepeatMode
 import com.vyro.shared.playback.LocalPlayerSession
 import com.vyro.shared.playback.SleepTimerState
+import com.vyro.shared.settings.FullscreenPlayerMode
 import com.vyro.shared.settings.Settings
 import com.vyro.shared.ui.LocalIsInPipMode
 import com.vyro.shared.ui.LocalIsTv
@@ -163,6 +165,8 @@ fun FullscreenPlayerContent(
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var subtitleOffset by remember { mutableStateOf(IntOffset.Zero) }
+    var activeMode by remember { mutableStateOf(Settings.shared.fullscreenPlayerMode) }
+    var isModeCarouselOpen by remember { mutableStateOf(false) }
 
     val isSplitScreen = uiState.isLyricsVisible || uiState.isQueueVisible
     val drawerVisibility = remember { MutableTransitionState(isSplitScreen) }
@@ -183,7 +187,26 @@ fun FullscreenPlayerContent(
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (currentSong?.displayThumbnail != null) {
+        if (activeMode != FullscreenPlayerMode.STANDARD && !showVideoSurface) {
+            StandbyModePlayer(
+                mode = activeMode,
+                viewModel = viewModel,
+                currentSong = currentSong,
+                isPlaying = isPlaying,
+                duration = duration,
+                isLiked = isLiked,
+                uiState = uiState,
+                canControlPlayback = canControlPlayback,
+                isCasting = isCasting,
+                isBuffering = isBuffering,
+                onToggleLike = onToggleLike,
+                onToggleFullscreen = onToggleFullscreen,
+                onShowPlayerMenu = onShowPlayerMenu,
+                onOpenCast = onOpenCast,
+                onOpenModeSwitcher = { isModeCarouselOpen = true },
+            )
+        } else {
+            if (currentSong?.displayThumbnail != null) {
             if (!supportsNativeBlur()) {
                 BlurredArtworkBackground(
                     url = currentSong.displayThumbnail,
@@ -279,6 +302,7 @@ fun FullscreenPlayerContent(
                         onShowPlayerMenu = onShowPlayerMenu,
                         onToggleSubtitle = { viewModel.setSubtitleActive(!uiState.isSubtitleActive) },
                         onOpenCast = onOpenCast,
+                        onOpenModeSwitcher = { isModeCarouselOpen = true },
                         isCasting = isCasting,
                         canControlPlayback = canControlPlayback,
                         visible = controlsVisible,
@@ -345,6 +369,59 @@ fun FullscreenPlayerContent(
                 }
             }
         }
+        }
+
+        if (isModeCarouselOpen) {
+            FullscreenModeCarouselOverlay(
+                currentMode = activeMode,
+                onSelectMode = { selected ->
+                    activeMode = selected
+                    Settings.shared.fullscreenPlayerMode = selected
+                    isModeCarouselOpen = false
+                },
+                onDismiss = { isModeCarouselOpen = false },
+                renderModePreview = { previewMode ->
+                    if (previewMode == FullscreenPlayerMode.STANDARD) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(Color.Black),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (currentSong?.displayThumbnail != null) {
+                                AsyncImage(
+                                    url = currentSong.displayThumbnail,
+                                    contentDescription = stringResource(Res.string.album_art),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxHeight(0.7f)
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(20.dp)),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
+                        }
+                    } else {
+                        StandbyModePlayer(
+                            mode = previewMode,
+                            viewModel = viewModel,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            duration = duration,
+                            isLiked = isLiked,
+                            uiState = uiState,
+                            canControlPlayback = false,
+                            isCasting = isCasting,
+                            isBuffering = isBuffering,
+                            onToggleLike = {},
+                            onToggleFullscreen = {},
+                            onShowPlayerMenu = {},
+                            onOpenCast = {},
+                            onOpenModeSwitcher = {},
+                            isPreview = true,
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -373,6 +450,7 @@ private fun FullscreenControlsOverlay(
     onShowPlayerMenu: () -> Unit,
     onToggleSubtitle: () -> Unit,
     onOpenCast: () -> Unit,
+    onOpenModeSwitcher: () -> Unit,
     isCasting: Boolean,
     isBuffering: Boolean = false,
     canControlPlayback: Boolean,
@@ -485,7 +563,7 @@ private fun FullscreenControlsOverlay(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = currentSong?.title ?: stringResource(Res.string.unknown),
                             style = MaterialTheme.typography.titleLarge,
@@ -500,6 +578,21 @@ private fun FullscreenControlsOverlay(
                             color = Color.White.copy(alpha = 0.7f),
                             iterations = 0,
                         )
+                    }
+
+                    if (!showVideoSurface) {
+                        IconButton(
+                            onClick = onOpenModeSwitcher,
+                            modifier = Modifier.size(44.dp),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                imageVector = VyroIcons.Outlined.GridView,
+                                contentDescription = stringResource(Res.string.fullscreen_switch_mode),
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                     }
                 }
 
@@ -653,6 +746,59 @@ private fun FullscreenControlsOverlay(
                     }
                 }
             }
+        }
+        }
+
+        if (isModeCarouselOpen) {
+            FullscreenModeCarouselOverlay(
+                currentMode = activeMode,
+                onSelectMode = { selected ->
+                    activeMode = selected
+                    Settings.shared.fullscreenPlayerMode = selected
+                    isModeCarouselOpen = false
+                },
+                onDismiss = { isModeCarouselOpen = false },
+                renderModePreview = { previewMode ->
+                    if (previewMode == FullscreenPlayerMode.STANDARD) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(Color.Black),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (currentSong?.displayThumbnail != null) {
+                                AsyncImage(
+                                    url = currentSong.displayThumbnail,
+                                    contentDescription = stringResource(Res.string.album_art),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxHeight(0.7f)
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(20.dp)),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
+                        }
+                    } else {
+                        StandbyModePlayer(
+                            mode = previewMode,
+                            viewModel = viewModel,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            duration = duration,
+                            isLiked = isLiked,
+                            uiState = uiState,
+                            canControlPlayback = false,
+                            isCasting = isCasting,
+                            isBuffering = isBuffering,
+                            onToggleLike = {},
+                            onToggleFullscreen = {},
+                            onShowPlayerMenu = {},
+                            onOpenCast = {},
+                            onOpenModeSwitcher = {},
+                            isPreview = true,
+                        )
+                    }
+                },
+            )
         }
     }
 }
@@ -811,6 +957,59 @@ private fun SubtitleOverlay(
                     }
                 }
             }
+        }
+        }
+
+        if (isModeCarouselOpen) {
+            FullscreenModeCarouselOverlay(
+                currentMode = activeMode,
+                onSelectMode = { selected ->
+                    activeMode = selected
+                    Settings.shared.fullscreenPlayerMode = selected
+                    isModeCarouselOpen = false
+                },
+                onDismiss = { isModeCarouselOpen = false },
+                renderModePreview = { previewMode ->
+                    if (previewMode == FullscreenPlayerMode.STANDARD) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(Color.Black),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (currentSong?.displayThumbnail != null) {
+                                AsyncImage(
+                                    url = currentSong.displayThumbnail,
+                                    contentDescription = stringResource(Res.string.album_art),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxHeight(0.7f)
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(20.dp)),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
+                        }
+                    } else {
+                        StandbyModePlayer(
+                            mode = previewMode,
+                            viewModel = viewModel,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            duration = duration,
+                            isLiked = isLiked,
+                            uiState = uiState,
+                            canControlPlayback = false,
+                            isCasting = isCasting,
+                            isBuffering = isBuffering,
+                            onToggleLike = {},
+                            onToggleFullscreen = {},
+                            onShowPlayerMenu = {},
+                            onOpenCast = {},
+                            onOpenModeSwitcher = {},
+                            isPreview = true,
+                        )
+                    }
+                },
+            )
         }
     }
 }
