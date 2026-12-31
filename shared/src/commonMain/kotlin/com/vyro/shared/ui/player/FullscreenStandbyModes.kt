@@ -1227,7 +1227,7 @@ private fun StandbyTrackHeader(currentSong: PlayerViewModel.SongUiModel?) {
 private fun StandbySyncedLyricsList(
     viewModel: PlayerViewModel,
     lyrics: List<LyricsEntry>,
-    timingOffsetMs: Long,
+    timingOffsetMs: Int,
     songId: String?,
     isPlaying: Boolean,
     isCasting: Boolean,

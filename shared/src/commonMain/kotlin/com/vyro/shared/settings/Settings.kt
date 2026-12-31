@@ -95,6 +95,7 @@ import com.vyro.shared.constants.DownloadQueueJsonKey
 import com.vyro.shared.constants.DownloadedCollectionSortDirectionKey
 import com.vyro.shared.constants.DownloadedCollectionSortKey
 import com.vyro.shared.constants.EnableHapticFeedbackKey
+import com.vyro.shared.constants.FullscreenPlayerModeKey
 import com.vyro.shared.constants.EnableLandscapeScalingKey
 import com.vyro.shared.constants.EqualizerActiveProfileIdKey
 import com.vyro.shared.constants.EqualizerCurrentProfileJsonKey
