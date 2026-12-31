@@ -61,6 +61,7 @@ import com.vyro.shared.repository.prefersLyrics
 import com.vyro.shared.settings.AnimatedCoverResolution
 import com.vyro.shared.settings.BlockedContent
 import com.vyro.shared.settings.MusicVideoQuality
+import com.vyro.shared.settings.FullscreenPlayerMode
 import com.vyro.shared.settings.PlayerBackgroundStyle
 import com.vyro.shared.settings.PlayerThumbnailStyle
 import com.vyro.shared.settings.Settings
@@ -376,11 +377,12 @@ class PlayerViewModel(
         viewModelScope.launch {
             combine(
                 playerConnection.currentSong.map { it?.id to it?.thumbnail }.distinctUntilChanged(),
-                snapshotFlow { Settings.shared.playerBackgroundStyle },
-            ) { (id, thumbnail), style ->
+                snapshotFlow { Settings.shared.playerBackgroundStyle to Settings.shared.fullscreenPlayerMode },
+            ) { (id, thumbnail), (style, fullscreenMode) ->
                 id to
                     thumbnail.takeIf {
-                        style == PlayerBackgroundStyle.GRADIENT || style == PlayerBackgroundStyle.ANIMATED_GRADIENT
+                        style == PlayerBackgroundStyle.GRADIENT || style == PlayerBackgroundStyle.ANIMATED_GRADIENT ||
+                            fullscreenMode != FullscreenPlayerMode.STANDARD
                     }
             }.distinctUntilChanged().collectLatestWhileVisible(artworkVisible) { (id, thumbnail) ->
                 extractColors(id, thumbnail)

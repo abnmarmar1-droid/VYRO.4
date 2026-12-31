@@ -256,6 +256,11 @@ private fun fullscreenModeTitle(mode: FullscreenPlayerMode): String =
     when (mode) {
         FullscreenPlayerMode.STANDARD -> stringResource(Res.string.fullscreen_mode_standard)
         FullscreenPlayerMode.WAVE_LYRICS -> stringResource(Res.string.fullscreen_mode_wave_lyrics)
+        FullscreenPlayerMode.NEON_CONTOURS -> "Neon Lines"
+        FullscreenPlayerMode.ELECTRIC_LIQUID -> "Electric Liquid"
+        FullscreenPlayerMode.SILK_SWIRL -> "Silk Swirl"
+        FullscreenPlayerMode.FLOW_STRANDS -> "Flow Strands"
+        FullscreenPlayerMode.CHROME_BLOBS -> "Chrome Drops"
         FullscreenPlayerMode.FOCUS_CLOCK -> stringResource(Res.string.fullscreen_mode_focus_clock)
         FullscreenPlayerMode.COLORFUL_VINYL -> stringResource(Res.string.fullscreen_mode_colorful_vinyl)
         FullscreenPlayerMode.MINIMALIST_ALBUM -> stringResource(Res.string.fullscreen_mode_minimalist_album)
@@ -350,6 +355,87 @@ internal fun StandbyModePlayer(
                     canControlPlayback = canControlPlayback,
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
+                )
+            }
+
+            FullscreenPlayerMode.NEON_CONTOURS -> {
+                WaveLyricsStandbyMode(
+                    palette = paletteColors,
+                    viewModel = viewModel,
+                    currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    uiState = uiState,
+                    canControlPlayback = canControlPlayback,
+                    chromeVisible = chromeVisible || isPreview,
+                    onToggleLike = onToggleLike,
+                    flowStyle = FlowStyle.NEON_CONTOURS,
+                )
+            }
+            FullscreenPlayerMode.ELECTRIC_LIQUID -> {
+                WaveLyricsStandbyMode(
+                    palette = paletteColors,
+                    viewModel = viewModel,
+                    currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    uiState = uiState,
+                    canControlPlayback = canControlPlayback,
+                    chromeVisible = chromeVisible || isPreview,
+                    onToggleLike = onToggleLike,
+                    flowStyle = FlowStyle.ELECTRIC_LIQUID,
+                )
+            }
+            FullscreenPlayerMode.SILK_SWIRL -> {
+                WaveLyricsStandbyMode(
+                    palette = paletteColors,
+                    viewModel = viewModel,
+                    currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    uiState = uiState,
+                    canControlPlayback = canControlPlayback,
+                    chromeVisible = chromeVisible || isPreview,
+                    onToggleLike = onToggleLike,
+                    flowStyle = FlowStyle.SILK_SWIRL,
+                )
+            }
+            FullscreenPlayerMode.FLOW_STRANDS -> {
+                WaveLyricsStandbyMode(
+                    palette = paletteColors,
+                    viewModel = viewModel,
+                    currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    uiState = uiState,
+                    canControlPlayback = canControlPlayback,
+                    chromeVisible = chromeVisible || isPreview,
+                    onToggleLike = onToggleLike,
+                    flowStyle = FlowStyle.FLOW_STRANDS,
+                )
+            }
+            FullscreenPlayerMode.CHROME_BLOBS -> {
+                WaveLyricsStandbyMode(
+                    palette = paletteColors,
+                    viewModel = viewModel,
+                    currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    uiState = uiState,
+                    canControlPlayback = canControlPlayback,
+                    chromeVisible = chromeVisible || isPreview,
+                    onToggleLike = onToggleLike,
+                    flowStyle = FlowStyle.CHROME_BLOBS,
                 )
             }
 
@@ -666,6 +752,7 @@ private fun WaveLyricsStandbyMode(
     canControlPlayback: Boolean,
     chromeVisible: Boolean,
     onToggleLike: () -> Unit,
+    flowStyle: FlowStyle? = null,
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "waveRipple")
     val phase by infiniteTransition.animateFloat(
@@ -692,7 +779,9 @@ private fun WaveLyricsStandbyMode(
     val nextLine = lyrics.getOrNull(currentLineIndex + 1)?.takeIf { it.text.isNotBlank() && it.text != currentLine?.text }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        if (flowStyle != null) {
+            FlowBackground(flowStyle, palette.primary, palette.secondary, beatPulse)
+        } else Canvas(modifier = Modifier.fillMaxSize()) {
             val waveTint = lerp(palette.primary, palette.highlight, 0.45f)
             drawRect(
                 brush =

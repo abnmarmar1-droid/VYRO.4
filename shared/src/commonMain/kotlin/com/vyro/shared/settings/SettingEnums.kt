@@ -72,6 +72,11 @@ enum class PlayerThumbnailStyle {
 enum class FullscreenPlayerMode {
     STANDARD,
     WAVE_LYRICS,
+    NEON_CONTOURS,
+    ELECTRIC_LIQUID,
+    SILK_SWIRL,
+    FLOW_STRANDS,
+    CHROME_BLOBS,
     FOCUS_CLOCK,
     COLORFUL_VINYL,
     MINIMALIST_ALBUM,
