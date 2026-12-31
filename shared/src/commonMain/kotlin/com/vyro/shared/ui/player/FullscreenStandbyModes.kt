@@ -25,7 +25,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,21 +62,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -92,7 +93,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -105,7 +105,6 @@ import com.vyro.shared.generated.resources.action_like
 import com.vyro.shared.generated.resources.album_art
 import com.vyro.shared.generated.resources.cast
 import com.vyro.shared.generated.resources.close
-import com.vyro.shared.generated.resources.focus_clock_tap_hint
 import com.vyro.shared.generated.resources.fullscreen_mode_colorful_vinyl
 import com.vyro.shared.generated.resources.fullscreen_mode_focus_clock
 import com.vyro.shared.generated.resources.fullscreen_mode_minimalist_album
@@ -121,13 +120,12 @@ import com.vyro.shared.generated.resources.previous
 import com.vyro.shared.generated.resources.unknown
 import com.vyro.shared.model.LyricsEntry
 import com.vyro.shared.playback.LocalPlayerSession
+import com.vyro.shared.playback.interpolatePlaybackPosition
 import com.vyro.shared.settings.FullscreenPlayerMode
 import com.vyro.shared.settings.Settings
+import com.vyro.shared.ui.components.BlurredArtworkBackground
 import com.vyro.shared.ui.components.IconButton
 import com.vyro.shared.ui.components.images.AsyncImage
-import com.vyro.shared.ui.components.lyrics.ActiveLyricsLineContent
-import com.vyro.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
-import com.vyro.shared.ui.components.sliders.collectPlaybackDisplayState
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.navigation.navigationPopupSource
 import com.vyro.shared.utils.formatDuration
@@ -137,12 +135,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
-
-private const val DEFAULT_FOCUS_SECONDS = 25 * 60
 
 @Composable
 internal fun FullscreenModeCarouselOverlay(
@@ -275,9 +270,18 @@ internal fun StandbyModePlayer(
     onOpenModeSwitcher: () -> Unit,
     isPreview: Boolean = false,
 ) {
-    val paletteColors = rememberStandbyPalette(uiState.gradientColors)
+    val paletteColors = rememberStandbyPalette(uiState.dominantColor, uiState.gradientColors)
     var chromeVisible by remember { mutableStateOf(true) }
     val contentActive = LocalPlayerContentActive.current
+    val livePositionMs by rememberLivePlaybackPositionMs(
+        viewModel = viewModel,
+        songId = currentSong?.id,
+        duration = duration,
+        isPlaying = isPlaying,
+        isCasting = isCasting,
+        isBuffering = isBuffering,
+        active = contentActive && !isPreview,
+    )
 
     LaunchedEffect(isPlaying, chromeVisible, contentActive, isPreview) {
         if (!isPreview && isPlaying && chromeVisible && contentActive) {
@@ -316,17 +320,22 @@ internal fun StandbyModePlayer(
                 .fillMaxSize()
                 .then(gestureModifier),
     ) {
+        StandbyAlbumBackdrop(
+            thumbnailUrl = currentSong?.displayThumbnail,
+            palette = paletteColors,
+        )
+
         when (mode) {
             FullscreenPlayerMode.WAVE_LYRICS -> {
                 WaveLyricsStandbyMode(
                     palette = paletteColors,
                     viewModel = viewModel,
                     currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
                     isPlaying = isPlaying,
                     isLiked = isLiked,
                     uiState = uiState,
-                    isCasting = isCasting,
-                    isBuffering = isBuffering,
                     canControlPlayback = canControlPlayback,
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
@@ -338,12 +347,12 @@ internal fun StandbyModePlayer(
                     palette = paletteColors,
                     viewModel = viewModel,
                     currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
                     isPlaying = isPlaying,
                     isLiked = isLiked,
                     canControlPlayback = canControlPlayback,
-                    chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
-                    isPreview = isPreview,
                 )
             }
 
@@ -352,11 +361,11 @@ internal fun StandbyModePlayer(
                     palette = paletteColors,
                     viewModel = viewModel,
                     currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
                     isPlaying = isPlaying,
                     isLiked = isLiked,
                     uiState = uiState,
-                    isCasting = isCasting,
-                    isBuffering = isBuffering,
                     canControlPlayback = canControlPlayback,
                     onToggleLike = onToggleLike,
                 )
@@ -367,12 +376,11 @@ internal fun StandbyModePlayer(
                     palette = paletteColors,
                     viewModel = viewModel,
                     currentSong = currentSong,
-                    isPlaying = isPlaying,
+                    livePositionMs = livePositionMs,
                     duration = duration,
+                    isPlaying = isPlaying,
                     isLiked = isLiked,
                     uiState = uiState,
-                    isCasting = isCasting,
-                    isBuffering = isBuffering,
                     canControlPlayback = canControlPlayback,
                     onToggleLike = onToggleLike,
                 )
@@ -395,6 +403,66 @@ internal fun StandbyModePlayer(
     }
 }
 
+@Composable
+private fun rememberLivePlaybackPositionMs(
+    viewModel: PlayerViewModel,
+    songId: String?,
+    duration: Long,
+    isPlaying: Boolean,
+    isCasting: Boolean,
+    isBuffering: Boolean,
+    active: Boolean,
+): State<Long> {
+    val playerSession = LocalPlayerSession.current
+    val sampledFlowPosition by key(songId) {
+        viewModel.currentPosition.collectWhilePlayerActive(active)
+    }
+    val playbackSpeed by viewModel.playbackSpeed.collectWhilePlayerActive(active)
+    val isPlaybackLoading by viewModel.isPlaybackLoading.collectWhilePlayerActive(active)
+    val interpolationSpeed = if (isCasting) 1f else playbackSpeed
+    val isAnimating = active && isPlaying && !isPlaybackLoading && !isBuffering
+
+    val latestSampled by rememberUpdatedState(sampledFlowPosition.coerceAtLeast(0L))
+    val latestSpeed by rememberUpdatedState(interpolationSpeed)
+    val latestDuration by rememberUpdatedState(duration.coerceAtLeast(0L))
+
+    return produceState(
+        initialValue = sampledFlowPosition.coerceAtLeast(0L),
+        songId,
+        duration,
+        interpolationSpeed,
+        isAnimating,
+        sampledFlowPosition.takeUnless { isAnimating },
+    ) {
+        value = (playerSession?.currentPositionMs() ?: latestSampled).coerceAtLeast(0L)
+        if (isAnimating) {
+            var lastSample = value
+            var lastSampleNanos = 0L
+            while (true) {
+                withFrameNanos { frameNanos ->
+                    val sessionPos = playerSession?.currentPositionMs()?.coerceAtLeast(0L)
+                    if (sessionPos != null) {
+                        value = if (latestDuration > 0L) sessionPos.coerceAtMost(latestDuration) else sessionPos
+                    } else {
+                        val flowPos = latestSampled
+                        if (flowPos != lastSample || lastSampleNanos == 0L) {
+                            lastSample = flowPos
+                            lastSampleNanos = frameNanos
+                        }
+                        value =
+                            interpolatePlaybackPosition(
+                                sampledPositionMs = lastSample,
+                                elapsedRealtimeMs = (frameNanos - lastSampleNanos) / 1_000_000L,
+                                playbackSpeed = latestSpeed,
+                                durationMs = latestDuration,
+                            )
+                    }
+                }
+            }
+        }
+    }
+}
+
 private data class StandbyPalette(
     val primary: Color,
     val secondary: Color,
@@ -403,30 +471,31 @@ private data class StandbyPalette(
 )
 
 @Composable
-private fun rememberStandbyPalette(gradientColors: List<Color>): StandbyPalette {
-    val fallbackPrimary = MaterialTheme.colorScheme.primary
-    val fallbackSecondary = MaterialTheme.colorScheme.tertiary
-    val targetPrimary = gradientColors.firstOrNull() ?: fallbackPrimary
-    val targetSecondary = gradientColors.getOrNull(1) ?: lerp(targetPrimary, fallbackSecondary, 0.45f)
+private fun rememberStandbyPalette(
+    dominantColor: Color,
+    gradientColors: List<Color>,
+): StandbyPalette {
+    val targetPrimary = gradientColors.firstOrNull() ?: dominantColor
+    val targetSecondary = gradientColors.getOrNull(1) ?: lerp(targetPrimary, Color.Black, 0.35f)
 
     val primary by animateColorAsState(
-        targetValue = lerp(targetPrimary, Color(0xFFFF6EA8), 0.12f),
-        animationSpec = tween(700),
+        targetValue = targetPrimary,
+        animationSpec = tween(600),
         label = "standbyPrimary",
     )
     val secondary by animateColorAsState(
         targetValue = targetSecondary,
-        animationSpec = tween(700),
+        animationSpec = tween(600),
         label = "standbySecondary",
     )
     val deepBackground by animateColorAsState(
-        targetValue = lerp(primary, Color.Black, 0.62f),
-        animationSpec = tween(700),
+        targetValue = lerp(primary, Color.Black, 0.58f),
+        animationSpec = tween(600),
         label = "standbyDeepBg",
     )
     val highlight by animateColorAsState(
-        targetValue = lerp(primary, Color.White, 0.35f),
-        animationSpec = tween(700),
+        targetValue = lerp(primary, Color.White, 0.28f),
+        animationSpec = tween(600),
         label = "standbyHighlight",
     )
     return StandbyPalette(
@@ -435,6 +504,51 @@ private fun rememberStandbyPalette(gradientColors: List<Color>): StandbyPalette 
         deepBackground = deepBackground,
         highlight = highlight,
     )
+}
+
+@Composable
+private fun StandbyAlbumBackdrop(
+    thumbnailUrl: String?,
+    palette: StandbyPalette,
+) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors =
+                            listOf(
+                                lerp(palette.primary, Color.Black, 0.42f),
+                                palette.deepBackground,
+                                lerp(palette.secondary, Color.Black, 0.55f),
+                            ),
+                    ),
+                ),
+    ) {
+        if (!thumbnailUrl.isNullOrBlank()) {
+            BlurredArtworkBackground(
+                url = thumbnailUrl,
+                modifier = Modifier.fillMaxSize().alpha(0.75f),
+                blurRadiusPx = 120f,
+                crossfade = true,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.26f),
+                                        Color.Black.copy(alpha = 0.44f),
+                                    ),
+                            ),
+                        ),
+            )
+        }
+    }
 }
 
 @Composable
@@ -533,11 +647,11 @@ private fun WaveLyricsStandbyMode(
     palette: StandbyPalette,
     viewModel: PlayerViewModel,
     currentSong: PlayerViewModel.SongUiModel?,
+    livePositionMs: Long,
+    duration: Long,
     isPlaying: Boolean,
     isLiked: Boolean,
     uiState: PlayerViewModel.PlayerUiState,
-    isCasting: Boolean,
-    isBuffering: Boolean,
     canControlPlayback: Boolean,
     chromeVisible: Boolean,
     onToggleLike: () -> Unit,
@@ -555,44 +669,16 @@ private fun WaveLyricsStandbyMode(
     )
 
     val lyrics = uiState.lyrics
-    val playerSession = LocalPlayerSession.current
-    val positionState =
-        rememberCaptionLyricsPositionState(
-            lyrics = lyrics,
-            currentPositionFlow = viewModel.currentPosition,
-            positionReader = playerSession?.let { it::currentPositionMs },
-            playbackSpeed = playerSession?.playbackSpeedFlow?.collectAsState()?.value ?: Settings.shared.playbackSpeed,
-            isPlaying = isPlaying,
-            enabled = LocalPlayerPositionActive.current,
-            songId = currentSong?.id,
-            timingOffsetMs = uiState.lyricsOffsetMs,
-            isCasting = isCasting,
-            isBuffering = isBuffering,
-            finalLineDurationMs = LyricsUtils.FINAL_DYNAMIC_LINE_DURATION_MS,
-        )
-
-    val currentLineIndex by remember(lyrics, positionState) {
-        derivedStateOf(structuralEqualityPolicy()) {
-            LyricsUtils.findCurrentLineIndex(lyrics, positionState.value)
+    val effectivePositionMs = (livePositionMs + uiState.lyricsOffsetMs).coerceAtLeast(0L)
+    val currentLineIndex =
+        remember(lyrics, effectivePositionMs) {
+            LyricsUtils.findCurrentLineIndex(lyrics, effectivePositionMs)
         }
-    }
     val currentLine = lyrics.getOrNull(currentLineIndex)
-    val nextLine = lyrics.getOrNull(currentLineIndex + 1)
+    val nextLine = lyrics.getOrNull(currentLineIndex + 1)?.takeIf { it.text.isNotBlank() && it.text != currentLine?.text }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush =
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                lerp(palette.primary, Color.Black, 0.28f),
-                                palette.highlight.copy(alpha = 0.85f),
-                                lerp(palette.secondary, Color.Black, 0.22f),
-                            ),
-                    ),
-            )
-
             val ringCount = 5
             val maxRadius = size.maxDimension * 0.56f
             val leftCenter = Offset(x = -size.width * 0.04f, y = size.height * 0.5f)
@@ -601,110 +687,73 @@ private fun WaveLyricsStandbyMode(
             for (i in 0 until ringCount) {
                 val progress = (phase + i.toFloat() / ringCount) % 1f
                 val radius = maxRadius * (0.22f + 0.78f * progress)
-                val alpha = (1f - progress) * 0.26f
-                val strokeWidth = (28f + 42f * (1f - progress))
+                val alpha = (1f - progress) * 0.24f
+                val strokeWidth = (26f + 38f * (1f - progress))
 
                 drawCircle(
-                    color = Color.Black.copy(alpha = alpha * 0.75f),
+                    color = palette.highlight.copy(alpha = alpha * 0.55f),
                     radius = radius,
                     center = leftCenter,
                     style = Stroke(width = strokeWidth),
                 )
                 drawCircle(
-                    color = Color.White.copy(alpha = alpha * 0.45f),
+                    color = Color.White.copy(alpha = alpha * 0.35f),
                     radius = radius * 0.94f,
                     center = leftCenter,
-                    style = Stroke(width = strokeWidth * 0.45f),
+                    style = Stroke(width = strokeWidth * 0.4f),
                 )
 
                 drawCircle(
-                    color = Color.Black.copy(alpha = alpha * 0.75f),
+                    color = palette.highlight.copy(alpha = alpha * 0.55f),
                     radius = radius,
                     center = rightCenter,
                     style = Stroke(width = strokeWidth),
                 )
                 drawCircle(
-                    color = Color.White.copy(alpha = alpha * 0.45f),
+                    color = Color.White.copy(alpha = alpha * 0.35f),
                     radius = radius * 0.94f,
                     center = rightCenter,
-                    style = Stroke(width = strokeWidth * 0.45f),
+                    style = Stroke(width = strokeWidth * 0.4f),
                 )
             }
-        }
-
-        val echoWord =
-            remember(currentLine?.text) {
-                currentLine?.text
-                    ?.trim()
-                    ?.split(Regex("\\s+"))
-                    ?.firstOrNull()
-                    .orEmpty()
-            }
-
-        if (echoWord.isNotBlank()) {
-            Text(
-                text = echoWord,
-                fontSize = 112.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.Black.copy(alpha = 0.24f),
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier =
-                    Modifier
-                        .align(Alignment.Center)
-                        .blur(6.dp)
-                        .padding(horizontal = 32.dp),
-            )
         }
 
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 64.dp, vertical = 72.dp),
+                    .padding(horizontal = 64.dp, vertical = 84.dp),
             contentAlignment = Alignment.Center,
         ) {
-            if (currentLine != null) {
+            if (currentLine != null && currentLine.text.isNotBlank()) {
                 AnimatedContent(
-                    targetState = currentLine to nextLine,
+                    targetState = currentLineIndex to currentLine.text,
                     transitionSpec = {
-                        (fadeIn(tween(260)) + slideInVertically { it / 5 })
-                            .togetherWith(fadeOut(tween(220)))
+                        (fadeIn(tween(240)) + slideInVertically { it / 5 })
+                            .togetherWith(fadeOut(tween(200)))
                     },
                     label = "waveLyricTransition",
-                ) { (line, following) ->
+                ) { (_, lineText) ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        val lineEnd = LyricsUtils.getLineEndTime(line, following, LyricsUtils.FINAL_DYNAMIC_LINE_DURATION_MS)
-                        val isActive by remember(line, lineEnd, positionState) {
-                            derivedStateOf(structuralEqualityPolicy()) { positionState.value in line.time..lineEnd }
-                        }
-                        ActiveLyricsLineContent(
-                            entry = line,
-                            isActive = isActive,
-                            positionProvider = { positionState.value },
-                            lineEndTimeMs = lineEnd,
-                            isPlaying = isPlaying,
-                            textColor = Color.White,
-                            lyricStyle =
-                                MaterialTheme.typography.displaySmall.copy(
-                                    fontSize = 36.sp,
-                                    lineHeight = 44.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                ),
-                            textMeasurer = rememberTextMeasurer(),
-                            alignment = TextAlign.Center,
-                            fillWidth = false,
+                        Text(
+                            text = lineText,
+                            fontSize = 34.sp,
+                            lineHeight = 42.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (following != null && following.text.isNotBlank()) {
+                        if (nextLine != null) {
                             Text(
-                                text = following.text,
+                                text = nextLine.text,
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White.copy(alpha = 0.62f),
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.58f),
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -731,16 +780,29 @@ private fun WaveLyricsStandbyMode(
             exit = fadeOut(tween(220)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            StandbyBottomMiniBar(
-                currentSong = currentSong,
-                isPlaying = isPlaying,
-                isLiked = isLiked,
-                canControlPlayback = canControlPlayback,
-                onSkipPrevious = viewModel::previous,
-                onTogglePlay = viewModel::togglePlayPause,
-                onSkipNext = viewModel::next,
-                onToggleLike = onToggleLike,
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StandbySeekBar(
+                    currentPositionMs = livePositionMs,
+                    durationMs = duration,
+                    enabled = canControlPlayback && duration > 0L,
+                    onSeekMs = viewModel::seekToPosition,
+                    accentColor = Color.White,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                )
+                StandbyBottomMiniBar(
+                    currentSong = currentSong,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    canControlPlayback = canControlPlayback,
+                    onSkipPrevious = viewModel::previous,
+                    onTogglePlay = viewModel::togglePlayPause,
+                    onSkipNext = viewModel::next,
+                    onToggleLike = onToggleLike,
+                )
+            }
         }
     }
 }
@@ -750,79 +812,39 @@ private fun FocusClockStandbyMode(
     palette: StandbyPalette,
     viewModel: PlayerViewModel,
     currentSong: PlayerViewModel.SongUiModel?,
+    livePositionMs: Long,
+    duration: Long,
     isPlaying: Boolean,
     isLiked: Boolean,
     canControlPlayback: Boolean,
-    chromeVisible: Boolean,
     onToggleLike: () -> Unit,
-    isPreview: Boolean,
 ) {
-    var remainingSeconds by remember { mutableIntStateOf(DEFAULT_FOCUS_SECONDS) }
-    var timerRunning by remember { mutableStateOf(false) }
-
-    LaunchedEffect(timerRunning, isPreview) {
-        if (timerRunning && !isPreview) {
-            while (remainingSeconds > 0) {
-                delay(1000.milliseconds)
-                remainingSeconds = (remainingSeconds - 1).coerceAtLeast(0)
-            }
-            timerRunning = false
-        }
-    }
-
-    val hours = remainingSeconds / 3600
-    val minutes = (remainingSeconds % 3600) / 60
-    val seconds = remainingSeconds % 60
-    val formattedClock =
-        remember(hours, minutes, seconds) {
-            "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
-        }
-
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors =
-                            listOf(
-                                lerp(palette.primary, Color.Black, 0.34f),
-                                lerp(palette.secondary, Color.Black, 0.56f),
-                            ),
-                    ),
-                ),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier =
                 Modifier
                     .align(Alignment.Center)
-                    .clip(RoundedCornerShape(24.dp))
-                    .combinedClickable(
-                        enabled = !isPreview,
-                        onClick = { timerRunning = !timerRunning },
-                        onLongClick = {
-                            timerRunning = false
-                            remainingSeconds = DEFAULT_FOCUS_SECONDS
-                        },
-                    ).padding(horizontal = 32.dp, vertical = 16.dp),
+                    .fillMaxWidth(0.72f),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = formattedClock,
+                text = formatDuration(livePositionMs),
                 fontSize = 84.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
                 color = Color.White,
                 style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
             )
-            AnimatedVisibility(visible = chromeVisible && !isPreview) {
-                Text(
-                    text = stringResource(Res.string.focus_clock_tap_hint),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.65f),
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
+
+            StandbySeekBar(
+                currentPositionMs = livePositionMs,
+                durationMs = duration,
+                enabled = canControlPlayback && duration > 0L,
+                onSeekMs = viewModel::seekToPosition,
+                accentColor = lerp(palette.highlight, Color.White, 0.5f),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         Box(modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -845,11 +867,11 @@ private fun ColorfulVinylStandbyMode(
     palette: StandbyPalette,
     viewModel: PlayerViewModel,
     currentSong: PlayerViewModel.SongUiModel?,
+    livePositionMs: Long,
+    duration: Long,
     isPlaying: Boolean,
     isLiked: Boolean,
     uiState: PlayerViewModel.PlayerUiState,
-    isCasting: Boolean,
-    isBuffering: Boolean,
     canControlPlayback: Boolean,
     onToggleLike: () -> Unit,
 ) {
@@ -877,108 +899,99 @@ private fun ColorfulVinylStandbyMode(
     val startPad = systemBarsPadding.calculateStartPadding(LayoutDirection.Ltr)
     val endPad = systemBarsPadding.calculateEndPadding(LayoutDirection.Ltr)
 
-    Box(
+    Row(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        colors =
-                            listOf(
-                                lerp(palette.highlight, Color.White, 0.25f),
-                                lerp(palette.primary, Color.Black, 0.35f),
-                                Color.Black.copy(alpha = 0.92f),
-                            ),
-                    ),
-                ),
+                .padding(start = startPad + 36.dp, end = endPad + 36.dp, top = 40.dp, bottom = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(start = startPad + 36.dp, end = endPad + 36.dp, top = 40.dp, bottom = 28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(36.dp),
+        Box(
+            modifier = Modifier.weight(0.44f).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
         ) {
             Box(
-                modifier = Modifier.weight(0.46f).fillMaxHeight(),
+                modifier =
+                    Modifier
+                        .fillMaxHeight(0.82f)
+                        .aspectRatio(1f)
+                        .graphicsLayer { rotationZ = effectiveAngle },
                 contentAlignment = Alignment.Center,
             ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val outerRadius = size.minDimension / 2f
+                    val ringColors =
+                        listOf(
+                            palette.highlight.copy(alpha = 0.55f),
+                            palette.primary.copy(alpha = 0.45f),
+                            palette.secondary.copy(alpha = 0.42f),
+                            Color.White.copy(alpha = 0.25f),
+                        )
+                    ringColors.forEachIndexed { idx, color ->
+                        val r = outerRadius * (1f - idx * 0.14f)
+                        drawCircle(
+                            color = color,
+                            radius = r,
+                            center = center,
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.18f),
+                            radius = r,
+                            center = center,
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                    }
+                }
+
+                if (currentSong?.displayThumbnail != null) {
+                    AsyncImage(
+                        url = currentSong.displayThumbnail,
+                        contentDescription = stringResource(Res.string.album_art),
+                        modifier =
+                            Modifier
+                                .fillMaxSize(0.44f)
+                                .clip(CircleShape)
+                                .border(3.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
                 Box(
                     modifier =
                         Modifier
-                            .fillMaxHeight(0.84f)
-                            .aspectRatio(1f)
-                            .graphicsLayer { rotationZ = effectiveAngle },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val outerRadius = size.minDimension / 2f
-                        val ringColors =
-                            listOf(
-                                palette.highlight.copy(alpha = 0.55f),
-                                palette.primary.copy(alpha = 0.45f),
-                                palette.secondary.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.28f),
-                            )
-                        ringColors.forEachIndexed { idx, color ->
-                            val r = outerRadius * (1f - idx * 0.14f)
-                            drawCircle(
-                                color = color,
-                                radius = r,
-                                center = center,
-                            )
-                            drawCircle(
-                                color = Color.White.copy(alpha = 0.18f),
-                                radius = r,
-                                center = center,
-                                style = Stroke(width = 2.dp.toPx()),
-                            )
-                        }
-                    }
-
-                    if (currentSong?.displayThumbnail != null) {
-                        AsyncImage(
-                            url = currentSong.displayThumbnail,
-                            contentDescription = stringResource(Res.string.album_art),
-                            modifier =
-                                Modifier
-                                    .fillMaxSize(0.44f)
-                                    .clip(CircleShape)
-                                    .border(3.dp, Color.White.copy(alpha = 0.55f), CircleShape),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.65f))
-                                .border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape),
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(0.54f).fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StandbyTrackHeader(currentSong = currentSong)
-
-                StandbySyncedLyricsList(
-                    viewModel = viewModel,
-                    lyrics = uiState.lyrics,
-                    timingOffsetMs = uiState.lyricsOffsetMs,
-                    songId = currentSong?.id,
-                    isPlaying = isPlaying,
-                    isCasting = isCasting,
-                    isBuffering = isBuffering,
-                    accentColor = palette.primary,
-                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.65f))
+                            .border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape),
                 )
+            }
+        }
 
+        Column(
+            modifier = Modifier.weight(0.56f).fillMaxHeight(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            StandbyTrackHeader(currentSong = currentSong)
+
+            StandbySyncedLyricsList(
+                viewModel = viewModel,
+                lyrics = uiState.lyrics,
+                livePositionMs = livePositionMs,
+                timingOffsetMs = uiState.lyricsOffsetMs,
+                accentColor = palette.primary,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StandbySeekBar(
+                    currentPositionMs = livePositionMs,
+                    durationMs = duration,
+                    enabled = canControlPlayback && duration > 0L,
+                    onSeekMs = viewModel::seekToPosition,
+                    accentColor = Color.White,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 StandbyTransportRow(
                     isPlaying = isPlaying,
                     isLiked = isLiked,
@@ -999,22 +1012,17 @@ private fun MinimalistSquareAlbumStandbyMode(
     palette: StandbyPalette,
     viewModel: PlayerViewModel,
     currentSong: PlayerViewModel.SongUiModel?,
-    isPlaying: Boolean,
+    livePositionMs: Long,
     duration: Long,
+    isPlaying: Boolean,
     isLiked: Boolean,
     uiState: PlayerViewModel.PlayerUiState,
-    isCasting: Boolean,
-    isBuffering: Boolean,
     canControlPlayback: Boolean,
     onToggleLike: () -> Unit,
 ) {
-    val contentActive = LocalPlayerContentActive.current
-    val currentPositionMs by viewModel.currentPosition.collectPlaybackDisplayState(contentActive) {
-        it.coerceAtLeast(0L)
-    }
     val progress =
         if (duration > 0L) {
-            (currentPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+            (livePositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
         } else {
             0f
         }
@@ -1023,55 +1031,52 @@ private fun MinimalistSquareAlbumStandbyMode(
     val startPad = systemBarsPadding.calculateStartPadding(LayoutDirection.Ltr)
     val endPad = systemBarsPadding.calculateEndPadding(LayoutDirection.Ltr)
 
-    Box(
+    Row(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                lerp(palette.primary, Color.Black, 0.52f),
-                                palette.deepBackground,
-                                Color.Black.copy(alpha = 0.94f),
-                            ),
-                    ),
-                ),
+                .padding(start = startPad + 40.dp, end = endPad + 40.dp, top = 36.dp, bottom = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(36.dp),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(start = startPad + 40.dp, end = endPad + 40.dp, top = 40.dp, bottom = 28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(36.dp),
+        Column(
+            modifier = Modifier.weight(0.42f).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Column(
-                modifier = Modifier.weight(0.42f).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth(0.8f)
+                        .aspectRatio(1f)
+                        .shadow(20.dp, RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth(0.84f)
-                            .aspectRatio(1f)
-                            .shadow(20.dp, RoundedCornerShape(22.dp))
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(Color.White.copy(alpha = 0.08f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (currentSong?.displayThumbnail != null) {
-                        AsyncImage(
-                            url = currentSong.displayThumbnail,
-                            contentDescription = stringResource(Res.string.album_art),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
+                if (currentSong?.displayThumbnail != null) {
+                    AsyncImage(
+                        url = currentSong.displayThumbnail,
+                        contentDescription = stringResource(Res.string.album_art),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(0.92f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = formatDuration(livePositionMs),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = Color.White.copy(alpha = 0.85f),
+                )
 
                 WaveformProgressBar(
                     songId = currentSong?.id.orEmpty(),
@@ -1082,49 +1087,138 @@ private fun MinimalistSquareAlbumStandbyMode(
                             viewModel.seekToPosition((fraction * duration).toLong())
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(0.84f).height(28.dp),
+                    modifier = Modifier.weight(1f).height(26.dp),
                 )
-
-                Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "${formatDuration(currentPositionMs)}/${formatDuration(duration)}",
+                    text = formatDuration(duration),
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    color = Color.White.copy(alpha = 0.72f),
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(0.58f).fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StandbyTrackHeader(currentSong = currentSong)
-
-                StandbySyncedLyricsList(
-                    viewModel = viewModel,
-                    lyrics = uiState.lyrics,
-                    timingOffsetMs = uiState.lyricsOffsetMs,
-                    songId = currentSong?.id,
-                    isPlaying = isPlaying,
-                    isCasting = isCasting,
-                    isBuffering = isBuffering,
-                    accentColor = palette.primary,
-                    highlightPill = true,
-                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-                )
-
-                StandbyTransportRow(
-                    isPlaying = isPlaying,
-                    isLiked = isLiked,
-                    canControlPlayback = canControlPlayback,
-                    onSkipPrevious = viewModel::previous,
-                    onTogglePlay = viewModel::togglePlayPause,
-                    onSkipNext = viewModel::next,
-                    onToggleLike = onToggleLike,
-                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White.copy(alpha = 0.68f),
                 )
             }
         }
+
+        Column(
+            modifier = Modifier.weight(0.58f).fillMaxHeight(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            StandbyTrackHeader(currentSong = currentSong)
+
+            StandbySyncedLyricsList(
+                viewModel = viewModel,
+                lyrics = uiState.lyrics,
+                livePositionMs = livePositionMs,
+                timingOffsetMs = uiState.lyricsOffsetMs,
+                accentColor = palette.primary,
+                highlightPill = true,
+                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+            )
+
+            StandbyTransportRow(
+                isPlaying = isPlaying,
+                isLiked = isLiked,
+                canControlPlayback = canControlPlayback,
+                onSkipPrevious = viewModel::previous,
+                onTogglePlay = viewModel::togglePlayPause,
+                onSkipNext = viewModel::next,
+                onToggleLike = onToggleLike,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StandbySeekBar(
+    currentPositionMs: Long,
+    durationMs: Long,
+    enabled: Boolean,
+    onSeekMs: (Long) -> Unit,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val progress =
+        if (durationMs > 0L) {
+            (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+    var barSize by remember { mutableStateOf(IntSize.Zero) }
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = formatDuration(currentPositionMs),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = Color.White.copy(alpha = 0.85f),
+        )
+
+        Canvas(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(22.dp)
+                    .onSizeChanged { barSize = it }
+                    .then(
+                        if (enabled) {
+                            Modifier
+                                .pointerInput(barSize, durationMs) {
+                                    detectTapGestures { offset ->
+                                        if (barSize.width > 0 && durationMs > 0L) {
+                                            val fraction = (offset.x / barSize.width.toFloat()).coerceIn(0f, 1f)
+                                            onSeekMs((fraction * durationMs).toLong())
+                                        }
+                                    }
+                                }.pointerInput(barSize, durationMs) {
+                                    detectHorizontalDragGestures { change, _ ->
+                                        change.consume()
+                                        if (barSize.width > 0 && durationMs > 0L) {
+                                            val fraction = (change.position.x / barSize.width.toFloat()).coerceIn(0f, 1f)
+                                            onSeekMs((fraction * durationMs).toLong())
+                                        }
+                                    }
+                                }
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            val trackHeight = 5.dp.toPx()
+            val trackY = (size.height - trackHeight) / 2f
+            val corner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
+
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.28f),
+                topLeft = Offset(0f, trackY),
+                size = Size(size.width, trackHeight),
+                cornerRadius = corner,
+            )
+
+            val activeWidth = (size.width * progress).coerceIn(0f, size.width)
+            if (activeWidth > 0f) {
+                drawRoundRect(
+                    color = accentColor,
+                    topLeft = Offset(0f, trackY),
+                    size = Size(activeWidth, trackHeight),
+                    cornerRadius = corner,
+                )
+            }
+
+            drawCircle(
+                color = accentColor,
+                radius = 6.dp.toPx(),
+                center = Offset(activeWidth, size.height / 2f),
+            )
+        }
+
+        Text(
+            text = formatDuration(durationMs),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = Color.White.copy(alpha = 0.72f),
+        )
     }
 }
 
@@ -1136,7 +1230,7 @@ private fun WaveformProgressBar(
     onSeekFraction: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val barCount = 44
+    val barCount = 38
     val amplitudes =
         remember(songId) {
             val seed = songId.hashCode()
@@ -1227,11 +1321,8 @@ private fun StandbyTrackHeader(currentSong: PlayerViewModel.SongUiModel?) {
 private fun StandbySyncedLyricsList(
     viewModel: PlayerViewModel,
     lyrics: List<LyricsEntry>,
+    livePositionMs: Long,
     timingOffsetMs: Int,
-    songId: String?,
-    isPlaying: Boolean,
-    isCasting: Boolean,
-    isBuffering: Boolean,
     accentColor: Color,
     highlightPill: Boolean = false,
     modifier: Modifier = Modifier,
@@ -1247,27 +1338,11 @@ private fun StandbySyncedLyricsList(
         return
     }
 
-    val playerSession = LocalPlayerSession.current
-    val positionState =
-        rememberCaptionLyricsPositionState(
-            lyrics = lyrics,
-            currentPositionFlow = viewModel.currentPosition,
-            positionReader = playerSession?.let { it::currentPositionMs },
-            playbackSpeed = playerSession?.playbackSpeedFlow?.collectAsState()?.value ?: Settings.shared.playbackSpeed,
-            isPlaying = isPlaying,
-            enabled = LocalPlayerPositionActive.current,
-            songId = songId,
-            timingOffsetMs = timingOffsetMs,
-            isCasting = isCasting,
-            isBuffering = isBuffering,
-            finalLineDurationMs = LyricsUtils.FINAL_DYNAMIC_LINE_DURATION_MS,
-        )
-
-    val currentLineIndex by remember(lyrics, positionState) {
-        derivedStateOf(structuralEqualityPolicy()) {
-            LyricsUtils.findCurrentLineIndex(lyrics, positionState.value)
+    val effectivePositionMs = (livePositionMs + timingOffsetMs).coerceAtLeast(0L)
+    val currentLineIndex =
+        remember(lyrics, effectivePositionMs) {
+            LyricsUtils.findCurrentLineIndex(lyrics, effectivePositionMs)
         }
-    }
 
     val listState = rememberLazyListState()
     LaunchedEffect(currentLineIndex) {
@@ -1297,7 +1372,7 @@ private fun StandbySyncedLyricsList(
                         .clickable { viewModel.seekToPosition(entry.time) }
                         .then(
                             if (highlightPill && isActive) {
-                                Modifier.background(accentColor.copy(alpha = 0.35f))
+                                Modifier.background(accentColor.copy(alpha = 0.38f))
                             } else {
                                 Modifier
                             },
