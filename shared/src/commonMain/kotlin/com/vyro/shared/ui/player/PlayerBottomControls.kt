@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.vyro.shared.constants.QueuePeekHeight
 import com.vyro.shared.generated.resources.Res
 import com.vyro.shared.generated.resources.collapse
+import com.vyro.shared.generated.resources.fullscreen_switch_mode
 import com.vyro.shared.generated.resources.hours
 import com.vyro.shared.generated.resources.hours_and_minutes
 import com.vyro.shared.generated.resources.less_than_one_minute
@@ -287,6 +288,32 @@ internal fun PlayerBottomControls(
                             contentDescription = stringResource(if (volume > 0.01f) Res.string.mute else Res.string.unmute),
                             modifier = Modifier.size(22.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (onFullscreenClick != null) {
+                    FilledTonalIconButton(
+                        onClick = {
+                            hapticManager.perform(HapticEvent.PRESS)
+                            onFullscreenClick()
+                        },
+                        shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                        modifier =
+                            Modifier
+                                .size(touchTarget)
+                                .focusedPlayerBorder(CircleShape)
+                                .playerControlBlend(),
+                        colors =
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = playerInactiveControlContainerColor(),
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ),
+                    ) {
+                        Icon(
+                            VyroIcons.Outlined.GridView,
+                            contentDescription = stringResource(Res.string.fullscreen_switch_mode),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }

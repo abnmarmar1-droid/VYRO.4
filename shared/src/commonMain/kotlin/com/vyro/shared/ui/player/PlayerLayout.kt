@@ -115,6 +115,7 @@ import com.vyro.shared.generated.resources.cast
 import com.vyro.shared.generated.resources.close
 import com.vyro.shared.generated.resources.collapse
 import com.vyro.shared.generated.resources.expand
+import com.vyro.shared.generated.resources.fullscreen_switch_mode
 import com.vyro.shared.generated.resources.local
 import com.vyro.shared.generated.resources.lyrics
 import com.vyro.shared.generated.resources.lyrics_auto_scroll_btn
@@ -644,6 +645,7 @@ internal fun TabletPlayerContent(
                         isLyricsVisible = uiState.isLyricsVisible,
                         onIsLyricsVisibleChange = onIsLyricsVisibleChange,
                         isVideoAvailable = uiState.isVideoAvailable,
+                        onFullscreenClick = onToggleFullscreen,
                         modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
                         isListenTogetherGuest = isListenTogetherGuest,
                         controlHeight = if (compactHeight) 48.dp else 56.dp,
@@ -1114,6 +1116,31 @@ internal fun LandscapePlayerContent(
                                 buttonWidth = if (compactHeight) 44.dp else 48.dp,
                                 iconSize = 20.dp,
                             )
+                            if (onToggleFullscreen != null) {
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        hapticManager.perform(HapticEvent.PRESS)
+                                        onToggleFullscreen()
+                                    },
+                                    shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                                    modifier =
+                                        Modifier
+                                            .size(if (compactHeight) 36.dp else 40.dp)
+                                            .focusedPlayerBorder(CircleShape)
+                                            .playerControlBlend(),
+                                    colors =
+                                        IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = playerInactiveControlContainerColor(),
+                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        ),
+                                ) {
+                                    Icon(
+                                        VyroIcons.Outlined.GridView,
+                                        contentDescription = stringResource(Res.string.fullscreen_switch_mode),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
                             overflowButton()
                         }
                     }

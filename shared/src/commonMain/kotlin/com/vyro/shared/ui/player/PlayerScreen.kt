@@ -825,13 +825,10 @@ fun PlayerScreen(
     val isLandscape = windowSize.width > windowSize.height
     val isImmersive = Settings.shared.immersivePlayer
     val allowArtworkExpansion = !isImmersive || !isLandscape || uiState.isVideoModeActive
-    val isFullscreen = uiState.isFullscreen && allowArtworkExpansion
+    val isFullscreen = uiState.isFullscreen
     val playerThumbnailStyle = Settings.shared.playerThumbnailStyle
     val artworkRequestSize = playerArtworkRequestSize(windowSize, playerThumbnailStyle, isFullscreen)
-    val onToggleFullscreen = viewModel::toggleFullscreen.takeIf { allowArtworkExpansion }
-    LaunchedEffect(allowArtworkExpansion, uiState.isFullscreen) {
-        if (!allowArtworkExpansion && uiState.isFullscreen) viewModel.setFullscreen(false)
-    }
+    val onToggleFullscreen = viewModel::toggleFullscreen
     val currentSongs = remember(viewModel) { viewModel.uiState.map { it.currentSong }.distinctUntilChanged() }
     val artworkPrefetchUrls by remember(viewModel) {
         viewModel.uiState.map { it.adjacentArtworkUrls() }.distinctUntilChanged()
@@ -2947,6 +2944,8 @@ fun PlayerScreen(
                                             isLyricsVisible = uiState.isLyricsVisible,
                                             onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
                                             isVideoAvailable = uiState.isVideoAvailable,
+                                            onFullscreenClick = onToggleFullscreen,
+                                            isFullscreen = isFullscreen,
                                             isListenTogetherGuest = isListenTogetherGuest,
                                             onCastClick =
                                                 if (playerActionsAtBottom &&
