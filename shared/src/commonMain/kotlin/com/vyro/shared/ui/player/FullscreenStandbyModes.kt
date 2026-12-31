@@ -7,6 +7,14 @@
 
 package com.vyro.shared.ui.player
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -685,57 +693,42 @@ private fun WaveLyricsStandbyMode(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val ringCount = 5
-            val maxRadius = size.maxDimension * 0.62f
-            val swayY = sin(phase * 2.0 * PI).toFloat() * size.height * (0.022f + 0.018f * beatPulse)
-            val leftCenter = Offset(x = -size.width * 0.06f, y = size.height * 0.5f + swayY)
-            val rightCenter = Offset(x = size.width * 1.06f, y = size.height * 0.5f - swayY)
             val waveTint = lerp(palette.primary, palette.highlight, 0.45f)
+            drawRect(
+                brush =
+                    Brush.horizontalGradient(
+                        0f to waveTint.copy(alpha = 0.30f),
+                        0.5f to waveTint.copy(alpha = 0.50f),
+                        1f to waveTint.copy(alpha = 0.72f),
+                    ),
+            )
+
+            val ringCount = 5
+            val maxRadius = size.width * 0.46f
+            val centers =
+                listOf(
+                    Offset(x = -size.width * 0.02f, y = size.height * 0.5f),
+                    Offset(x = size.width * 1.02f, y = size.height * 0.5f),
+                )
 
             for (i in 0 until ringCount) {
                 val progress = (phase + i.toFloat() / ringCount) % 1f
-                val swell = 1f + 0.085f * beatPulse * sin(progress * PI).toFloat()
-                val radius = maxRadius * (0.18f + 0.82f * progress) * swell
-                val fade = sin(progress * PI).toFloat().coerceIn(0f, 1f)
-                val bandAlpha = fade * (0.14f + 0.28f * beatPulse)
-                val bandHalfWidth = (0.085f + 0.085f * beatPulse)
+                val radius = maxRadius * (0.12f + 0.88f * progress) * (1f + 0.07f * beatPulse)
+                val alpha = sin(progress * PI).toFloat().coerceIn(0f, 1f) * (0.70f + 0.30f * beatPulse)
 
-                val innerStop = (1f - bandHalfWidth).coerceIn(0f, 0.98f)
-                val midStop = (1f - bandHalfWidth * 0.35f).coerceIn(innerStop, 0.99f)
-
-                listOf(leftCenter, rightCenter).forEach { center ->
+                centers.forEach { center ->
                     drawCircle(
                         brush =
                             Brush.radialGradient(
-                                colorStops =
-                                    arrayOf(
-                                        0f to Color.Transparent,
-                                        innerStop to Color.Transparent,
-                                        midStop to Color.Black.copy(alpha = bandAlpha * 0.48f),
-                                        0.985f to waveTint.copy(alpha = bandAlpha * 0.95f),
-                                        1f to Color.Transparent,
-                                    ),
+                                0f to Color.Transparent,
+                                0.62f to Color.Transparent,
+                                0.78f to Color.Black.copy(alpha = 0.22f * alpha),
+                                0.91f to Color.White.copy(alpha = 0.16f * alpha),
+                                1f to Color.Transparent,
                                 center = center,
                                 radius = radius,
                             ),
                         radius = radius,
-                        center = center,
-                    )
-
-                    drawCircle(
-                        brush =
-                            Brush.radialGradient(
-                                colorStops =
-                                    arrayOf(
-                                        0f to Color.Transparent,
-                                        (innerStop + 0.02f).coerceAtMost(0.97f) to Color.Transparent,
-                                        0.98f to Color.White.copy(alpha = bandAlpha * 0.35f),
-                                        1f to Color.Transparent,
-                                    ),
-                                center = center,
-                                radius = radius * 0.97f,
-                            ),
-                        radius = radius * 0.97f,
                         center = center,
                     )
                 }
@@ -750,38 +743,43 @@ private fun WaveLyricsStandbyMode(
             contentAlignment = Alignment.Center,
         ) {
             if (currentLine != null && currentLine.text.isNotBlank()) {
+                val pairStart = currentLineIndex - currentLineIndex % 2
                 AnimatedContent(
-                    targetState = currentLineIndex to currentLine.text,
-                    transitionSpec = {
-                        (fadeIn(tween(240)) + slideInVertically { it / 5 })
-                            .togetherWith(fadeOut(tween(200)))
-                    },
+                    targetState = pairStart,
+                    transitionSpec = { fadeIn(tween(200)).togetherWith(fadeOut(tween(320))) },
+                    contentAlignment = Alignment.Center,
                     label = "waveLyricTransition",
-                ) { (_, lineText) ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
+                ) { start ->
+                    val echo =
+                        (lyrics.getOrNull(start + 1)?.text?.takeIf { it.isNotBlank() } ?: lyrics.getOrNull(start)?.text.orEmpty())
+                            .trim()
+                            .split(' ')
+                            .takeLast(2)
+                            .joinToString(" ")
+
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = lineText,
-                            fontSize = 34.sp,
-                            lineHeight = 42.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            text = echo,
+                            fontSize = 58.sp,
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Black,
+                            color = Color.Black.copy(alpha = 0.34f),
                             textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.blur(3.dp, BlurredEdgeTreatment.Unbounded),
                         )
-                        if (nextLine != null) {
-                            Text(
-                                text = nextLine.text,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White.copy(alpha = 0.58f),
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Column(
+                            modifier = Modifier.animateContentSize(tween(300)),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            for (index in start..minOf(start + 1, currentLineIndex)) {
+                                val text = lyrics.getOrNull(index)?.text.orEmpty()
+                                if (text.isNotBlank()) {
+                                    key(index) { KineticLyricLine(text) }
+                                }
+                            }
                         }
                     }
                 }
@@ -829,6 +827,36 @@ private fun WaveLyricsStandbyMode(
             }
         }
     }
+}
+
+@Composable
+private fun KineticLyricLine(text: String) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+    }
+    val remaining = 1f - progress.value
+    // Letter spacing breaks joined scripts such as Arabic, and re-wraps long lines.
+    val spreadLetters = text.length <= 28 && text.none { it.code in 0x0590..0x08FF || it.code in 0xFB1D..0xFEFF }
+
+    Text(
+        text = text,
+        fontSize = 32.sp,
+        lineHeight = 40.sp,
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = if (spreadLetters) (0.38f * remaining).em else TextUnit.Unspecified,
+        color = Color.White.copy(alpha = 0.95f),
+        textAlign = TextAlign.Center,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier
+                .graphicsLayer {
+                    alpha = progress.value
+                    scaleX = if (spreadLetters) 1f else 1f + 0.22f * (1f - progress.value)
+                }.blur((10f * remaining).dp, BlurredEdgeTreatment.Unbounded),
+    )
 }
 
 @Composable
