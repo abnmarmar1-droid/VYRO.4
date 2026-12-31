@@ -125,6 +125,7 @@ import com.vyro.shared.settings.FullscreenPlayerMode
 import com.vyro.shared.settings.Settings
 import com.vyro.shared.ui.components.BlurredArtworkBackground
 import com.vyro.shared.ui.components.IconButton
+import com.vyro.shared.ui.components.LiquidBackground
 import com.vyro.shared.ui.components.images.AsyncImage
 import com.vyro.shared.ui.icons.VyroIcons
 import com.vyro.shared.ui.navigation.navigationPopupSource
@@ -323,6 +324,7 @@ internal fun StandbyModePlayer(
         StandbyAlbumBackdrop(
             thumbnailUrl = currentSong?.displayThumbnail,
             palette = paletteColors,
+            animate = !isPreview,
         )
 
         when (mode) {
@@ -510,6 +512,7 @@ private fun rememberStandbyPalette(
 private fun StandbyAlbumBackdrop(
     thumbnailUrl: String?,
     palette: StandbyPalette,
+    animate: Boolean,
 ) {
     Box(
         modifier =
@@ -519,19 +522,18 @@ private fun StandbyAlbumBackdrop(
                     Brush.linearGradient(
                         colors =
                             listOf(
-                                lerp(palette.primary, Color.Black, 0.42f),
+                                lerp(palette.primary, Color.Black, 0.32f),
                                 palette.deepBackground,
-                                lerp(palette.secondary, Color.Black, 0.55f),
+                                lerp(palette.secondary, Color.Black, 0.42f),
                             ),
                     ),
                 ),
     ) {
         if (!thumbnailUrl.isNullOrBlank()) {
-            BlurredArtworkBackground(
-                url = thumbnailUrl,
-                modifier = Modifier.fillMaxSize().alpha(0.75f),
-                blurRadiusPx = 120f,
-                crossfade = true,
+            LiquidBackground(
+                artworkUrl = thumbnailUrl,
+                modifier = Modifier.fillMaxSize(),
+                animate = animate,
             )
             Box(
                 modifier =
@@ -541,8 +543,8 @@ private fun StandbyAlbumBackdrop(
                             Brush.verticalGradient(
                                 colors =
                                     listOf(
-                                        Color.Black.copy(alpha = 0.26f),
-                                        Color.Black.copy(alpha = 0.44f),
+                                        Color.Black.copy(alpha = 0.16f),
+                                        Color.Black.copy(alpha = 0.30f),
                                     ),
                             ),
                         ),
@@ -678,43 +680,68 @@ private fun WaveLyricsStandbyMode(
     val nextLine = lyrics.getOrNull(currentLineIndex + 1)?.takeIf { it.text.isNotBlank() && it.text != currentLine?.text }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        val beatPulse =
+            if (isPlaying) {
+                (0.55f + 0.45f * sin(livePositionMs / 230.0) * sin(livePositionMs / 470.0 + 0.9)).toFloat()
+            } else {
+                0.22f
+            }
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             val ringCount = 5
-            val maxRadius = size.maxDimension * 0.56f
-            val leftCenter = Offset(x = -size.width * 0.04f, y = size.height * 0.5f)
-            val rightCenter = Offset(x = size.width * 1.04f, y = size.height * 0.5f)
+            val maxRadius = size.maxDimension * 0.62f
+            val swayY = sin(phase * 2.0 * PI).toFloat() * size.height * 0.035f
+            val leftCenter = Offset(x = -size.width * 0.06f, y = size.height * 0.5f + swayY)
+            val rightCenter = Offset(x = size.width * 1.06f, y = size.height * 0.5f - swayY)
+            val waveTint = lerp(palette.primary, palette.highlight, 0.45f)
 
             for (i in 0 until ringCount) {
                 val progress = (phase + i.toFloat() / ringCount) % 1f
-                val radius = maxRadius * (0.22f + 0.78f * progress)
-                val alpha = (1f - progress) * 0.24f
-                val strokeWidth = (26f + 38f * (1f - progress))
+                val swell = 1f + 0.045f * beatPulse * sin(progress * PI).toFloat()
+                val radius = maxRadius * (0.18f + 0.82f * progress) * swell
+                val fade = sin(progress * PI).toFloat().coerceIn(0f, 1f)
+                val bandAlpha = fade * (0.18f + 0.16f * beatPulse)
+                val bandHalfWidth = (0.11f + 0.05f * beatPulse)
 
-                drawCircle(
-                    color = palette.highlight.copy(alpha = alpha * 0.55f),
-                    radius = radius,
-                    center = leftCenter,
-                    style = Stroke(width = strokeWidth),
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = alpha * 0.35f),
-                    radius = radius * 0.94f,
-                    center = leftCenter,
-                    style = Stroke(width = strokeWidth * 0.4f),
-                )
+                val innerStop = (1f - bandHalfWidth).coerceIn(0f, 0.98f)
+                val midStop = (1f - bandHalfWidth * 0.35f).coerceIn(innerStop, 0.99f)
 
-                drawCircle(
-                    color = palette.highlight.copy(alpha = alpha * 0.55f),
-                    radius = radius,
-                    center = rightCenter,
-                    style = Stroke(width = strokeWidth),
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = alpha * 0.35f),
-                    radius = radius * 0.94f,
-                    center = rightCenter,
-                    style = Stroke(width = strokeWidth * 0.4f),
-                )
+                listOf(leftCenter, rightCenter).forEach { center ->
+                    drawCircle(
+                        brush =
+                            Brush.radialGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0f to Color.Transparent,
+                                        innerStop to Color.Transparent,
+                                        midStop to Color.Black.copy(alpha = bandAlpha * 0.48f),
+                                        0.985f to waveTint.copy(alpha = bandAlpha * 0.95f),
+                                        1f to Color.Transparent,
+                                    ),
+                                center = center,
+                                radius = radius,
+                            ),
+                        radius = radius,
+                        center = center,
+                    )
+
+                    drawCircle(
+                        brush =
+                            Brush.radialGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0f to Color.Transparent,
+                                        (innerStop + 0.02f).coerceAtMost(0.97f) to Color.Transparent,
+                                        0.98f to Color.White.copy(alpha = bandAlpha * 0.35f),
+                                        1f to Color.Transparent,
+                                    ),
+                                center = center,
+                                radius = radius * 0.97f,
+                            ),
+                        radius = radius * 0.97f,
+                        center = center,
+                    )
+                }
             }
         }
 
