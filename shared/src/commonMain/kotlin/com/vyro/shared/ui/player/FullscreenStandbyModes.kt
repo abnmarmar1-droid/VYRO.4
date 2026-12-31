@@ -86,6 +86,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -670,6 +671,9 @@ private fun WaveLyricsStandbyMode(
         label = "wavePhase",
     )
 
+    val spectrum = rememberPlayerAudioSpectrum(isPlaying)
+    val beatPulse = if (isPlaying) (0.10f + 0.90f * audioReactivePulse(spectrum)) else 0.08f
+
     val lyrics = uiState.lyrics
     val effectivePositionMs = (livePositionMs + uiState.lyricsOffsetMs).coerceAtLeast(0L)
     val currentLineIndex =
@@ -680,28 +684,21 @@ private fun WaveLyricsStandbyMode(
     val nextLine = lyrics.getOrNull(currentLineIndex + 1)?.takeIf { it.text.isNotBlank() && it.text != currentLine?.text }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val beatPulse =
-            if (isPlaying) {
-                (0.55f + 0.45f * sin(livePositionMs / 230.0) * sin(livePositionMs / 470.0 + 0.9)).toFloat()
-            } else {
-                0.22f
-            }
-
         Canvas(modifier = Modifier.fillMaxSize()) {
             val ringCount = 5
             val maxRadius = size.maxDimension * 0.62f
-            val swayY = sin(phase * 2.0 * PI).toFloat() * size.height * 0.035f
+            val swayY = sin(phase * 2.0 * PI).toFloat() * size.height * (0.022f + 0.018f * beatPulse)
             val leftCenter = Offset(x = -size.width * 0.06f, y = size.height * 0.5f + swayY)
             val rightCenter = Offset(x = size.width * 1.06f, y = size.height * 0.5f - swayY)
             val waveTint = lerp(palette.primary, palette.highlight, 0.45f)
 
             for (i in 0 until ringCount) {
                 val progress = (phase + i.toFloat() / ringCount) % 1f
-                val swell = 1f + 0.045f * beatPulse * sin(progress * PI).toFloat()
+                val swell = 1f + 0.085f * beatPulse * sin(progress * PI).toFloat()
                 val radius = maxRadius * (0.18f + 0.82f * progress) * swell
                 val fade = sin(progress * PI).toFloat().coerceIn(0f, 1f)
-                val bandAlpha = fade * (0.18f + 0.16f * beatPulse)
-                val bandHalfWidth = (0.11f + 0.05f * beatPulse)
+                val bandAlpha = fade * (0.14f + 0.28f * beatPulse)
+                val bandHalfWidth = (0.085f + 0.085f * beatPulse)
 
                 val innerStop = (1f - bandHalfWidth).coerceIn(0f, 0.98f)
                 val midStop = (1f - bandHalfWidth * 0.35f).coerceIn(innerStop, 0.99f)
@@ -1106,9 +1103,9 @@ private fun MinimalistSquareAlbumStandbyMode(
                 )
 
                 WaveformProgressBar(
-                    songId = currentSong?.id.orEmpty(),
                     progress = progress,
                     enabled = canControlPlayback && duration > 0L,
+                    isPlaying = isPlaying,
                     onSeekFraction = { fraction ->
                         if (duration > 0L) {
                             viewModel.seekToPosition((fraction * duration).toLong())
@@ -1251,23 +1248,14 @@ private fun StandbySeekBar(
 
 @Composable
 private fun WaveformProgressBar(
-    songId: String,
     progress: Float,
     enabled: Boolean,
+    isPlaying: Boolean,
     onSeekFraction: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val barCount = 38
-    val amplitudes =
-        remember(songId) {
-            val seed = songId.hashCode()
-            List(barCount) { index ->
-                val x = index / (barCount - 1f)
-                val envelope = sin(x * PI).toFloat().coerceAtLeast(0.15f)
-                val pseudoRandom = abs(sin((index + 1) * 12.9898f + (seed % 997) * 0.13f))
-                (0.22f + 0.78f * envelope * pseudoRandom).coerceIn(0.18f, 1f)
-            }
-        }
+    val barCount = 65
+    val spectrum = rememberPlayerAudioSpectrum(isPlaying)
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
 
     Canvas(
@@ -1296,27 +1284,40 @@ private fun WaveformProgressBar(
                     },
                 ),
     ) {
-        val totalBars = amplitudes.size
-        val step = size.width / totalBars
-        val barWidth = (step * 0.52f).coerceAtLeast(2.dp.toPx())
-        val corner = CornerRadius(barWidth / 2f, barWidth / 2f)
-        val playedBars = (progress * totalBars).roundToInt()
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
 
-        amplitudes.forEachIndexed { index, amp ->
-            val barHeight = (size.height * amp).coerceAtLeast(4.dp.toPx())
-            val x = index * step + (step - barWidth) / 2f
-            val y = (size.height - barHeight) / 2f
-            val color =
-                if (index <= playedBars) {
-                    Color.White
-                } else {
-                    Color.White.copy(alpha = 0.28f)
-                }
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight),
-                cornerRadius = corner,
+        val baselineY = size.height - 1.dp.toPx()
+        val progressX = (size.width * progress.coerceIn(0f, 1f)).coerceIn(0f, size.width)
+        val step = size.width / barCount
+        val barWidth = (step * 0.28f).coerceIn(1.dp.toPx(), 2.2.dp.toPx())
+        val maxBarHeight = size.height * 0.78f
+
+        // The thin baseline doubles as the seek-progress track; the bars remain live and beat-reactive.
+        drawLine(
+            color = Color.White.copy(alpha = 0.30f),
+            start = Offset(0f, baselineY),
+            end = Offset(size.width, baselineY),
+            strokeWidth = 1.dp.toPx(),
+        )
+        if (progressX > 0f) {
+            drawLine(
+                color = Color.White.copy(alpha = 0.72f),
+                start = Offset(0f, baselineY),
+                end = Offset(progressX, baselineY),
+                strokeWidth = 1.dp.toPx(),
+            )
+        }
+
+        repeat(barCount) { index ->
+            val amplitude = spectrumBarAmplitude(spectrum, index, barCount)
+            val barHeight = (maxBarHeight * amplitude).coerceAtLeast(2.dp.toPx())
+            val x = index * step + step / 2f
+            drawLine(
+                color = Color.White.copy(alpha = if (isPlaying) 0.90f else 0.55f),
+                start = Offset(x, baselineY),
+                end = Offset(x, baselineY - barHeight),
+                strokeWidth = barWidth,
+                cap = StrokeCap.Round,
             )
         }
     }
