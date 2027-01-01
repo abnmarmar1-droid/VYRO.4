@@ -715,6 +715,19 @@ private fun StandbyTopChrome(
                 }
 
                 IconButton(
+                    onClick = { FullscreenOrientation.portrait = !FullscreenOrientation.portrait },
+                    modifier = Modifier.size(44.dp),
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = VyroIcons.Outlined.Refresh,
+                        contentDescription = if (FullscreenOrientation.portrait) "Landscape" else "Portrait",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                IconButton(
                     onClick = onOpenModeSwitcher,
                     modifier = Modifier.size(44.dp),
                     shapes = IconButtonDefaults.shapes(),

@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
+import com.vyro.shared.ui.player.FullscreenOrientation
 import com.vyro.android.App
 import com.vyro.android.LocalPlaylistAdder
 import com.vyro.android.deviceconnect.AndroidDeviceConnect
@@ -195,10 +196,15 @@ class AndroidPlayerPlatform(
             SystemBarAppearance.playerLightStatusBars = lightStatusBars
             onPauseOrDispose { SystemBarAppearance.playerLightStatusBars = null }
         }
-        LaunchedEffect(lockLandscape, isTv) {
+        val portrait = FullscreenOrientation.portrait
+        LaunchedEffect(lockLandscape, isTv, portrait) {
             if (!isTv) {
                 activity?.requestedOrientation =
-                    if (lockLandscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    when {
+                        !lockLandscape -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        else -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    }
             }
         }
         DisposableEffect(isTv) {
