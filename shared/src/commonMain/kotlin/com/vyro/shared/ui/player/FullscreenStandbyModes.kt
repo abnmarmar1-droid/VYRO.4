@@ -825,6 +825,7 @@ private fun WaveLyricsStandbyMode(
                 positionMs = effectivePositionMs,
                 title = currentSong?.title.orEmpty(),
                 artist = currentSong?.artists?.joinToString { it.name }.orEmpty(),
+                isPlaying = isPlaying,
             )
         } else if (flowStyle != null) {
             FlowBackground(flowStyle, palette.primary, palette.secondary, beatPulse, flowAnimate)

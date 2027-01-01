@@ -1,12 +1,17 @@
 package com.vyro.shared.ui.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -16,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,11 +60,25 @@ internal fun LyricEditScene(
     positionMs: Long,
     title: String,
     artist: String,
+    isPlaying: Boolean,
 ) {
     val top = maxOf(color.red, color.green, color.blue).coerceAtLeast(0.05f)
     val accent = Color(color.red / top, color.green / top, color.blue / top)
-    val dark = lineIndex >= 0 && (lineIndex / 2) % 2 == 1
-    val background = if (dark) lerp(Color.Black, accent, 0.13f) else lerp(accent, Color.Black, 0.28f)
+    // Beat-like clock: the backdrop flips about every half second while music plays.
+    var clock by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(isPlaying) {
+        var last = 0L
+        while (isPlaying) {
+            withFrameNanos { now ->
+                if (last != 0L) clock += (now - last) / 1_000_000_000f
+                last = now
+            }
+        }
+    }
+    val beat = (clock / 0.47f).toInt()
+    val dark = beat % 2 == 1
+    val sinceFlip = clock / 0.47f - beat
+    val background = if (dark) lerp(Color.Black, accent, 0.13f) else lerp(accent, Color.White, 0.18f)
     val ink = if (dark) lerp(accent, Color.White, 0.65f) else lerp(Color.Black, accent, 0.2f)
     val halo = if (dark) accent else lerp(accent, Color.White, 0.75f)
 
@@ -83,25 +101,42 @@ internal fun LyricEditScene(
         }
     val text = chunks.getOrNull(chunkIndex) ?: title
 
-    val transition = rememberInfiniteTransition(label = "stars")
-    val turn by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "turn",
-    )
-
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(background)
+            // Light swells in the middle right after each flip, then settles.
+            val glow = (1f - sinceFlip) * if (dark) 0.22f else 0.45f
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(halo.copy(alpha = glow), Color.Transparent),
+                    center = center,
+                    radius = size.maxDimension * 0.55f,
+                ),
+            )
             val unit = min(size.width, size.height)
+            val kick = 1f + 0.16f * (1f - sinceFlip) * (1f - sinceFlip)
             val starColor = ink.copy(alpha = 0.85f)
-            star(Offset(unit * 0.08f, unit * 0.1f), unit * 0.22f, 8, turn, starColor, filled = !dark)
-            star(Offset(size.width - unit * 0.08f, size.height - unit * 0.18f), unit * 0.24f, 8, -turn, starColor, filled = !dark)
-            star(Offset(size.width * 0.5f, size.height * 0.72f), unit * 0.06f, 4, turn * 2f, starColor, lineIndex % 2 == 0)
+            val spin = clock * 38f
+            star(Offset(unit * 0.08f, unit * 0.1f), unit * 0.24f * kick, 8, spin, starColor, filled = !dark)
+            star(Offset(size.width - unit * 0.08f, size.height - unit * 0.18f), unit * 0.26f * kick, 8, -spin, starColor, filled = !dark)
+            star(Offset(size.width * 0.5f, size.height * 0.74f), unit * 0.07f * kick, 4, spin * 2.4f, starColor, beat % 4 < 2)
         }
-        key(lineIndex, chunkIndex) {
-            EditWords(text = text, variant = (lineIndex + chunkIndex).mod(3), ink = ink, halo = halo, dark = dark)
+        AnimatedContent(
+            targetState = Triple(lineIndex, chunkIndex, text),
+            transitionSpec = {
+                fadeIn(tween(60)).togetherWith(fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.8f))
+            },
+            contentAlignment = Alignment.Center,
+            label = "editWords",
+        ) { (line, chunk, words) ->
+            EditWords(
+                text = words,
+                variant = (line + chunk).mod(3),
+                tilt = if ((line + chunk).mod(2) == 0) 1f else -1f,
+                ink = ink,
+                halo = halo,
+                dark = dark,
+            )
         }
         Text(
             text = artist,
@@ -116,18 +151,21 @@ internal fun LyricEditScene(
 private fun EditWords(
     text: String,
     variant: Int,
+    tilt: Float,
     ink: Color,
     halo: Color,
     dark: Boolean,
 ) {
     val pop = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { pop.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) }
+    val drift = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, tween(190, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { drift.animateTo(1f, tween(2600, easing = LinearEasing)) }
     val family = FontFamily(Font(Res.font.nunito_black))
     val base =
         TextStyle(
             fontFamily = family,
-            fontSize = 52.sp,
-            lineHeight = 56.sp,
+            fontSize = if (text.length > 9) 66.sp else 84.sp,
+            lineHeight = 82.sp,
             letterSpacing = if (text.any { it.code in 0x0590..0x08FF }) 0.em else (-0.03).em,
             textAlign = TextAlign.Center,
         )
@@ -137,27 +175,34 @@ private fun EditWords(
         contentAlignment = Alignment.Center,
         modifier = Modifier.padding(horizontal = 40.dp),
     ) {
-        if (variant == 1) {
-            // Oversized faded copy behind the words.
+        // Oversized faded copy that keeps spreading behind the words.
+        if (variant != 2) {
             Text(
                 text = text,
-                style = base.copy(fontSize = 96.sp, color = ink.copy(alpha = 0.16f)),
+                style = base.copy(color = ink.copy(alpha = 0.18f)),
                 maxLines = 1,
                 softWrap = false,
                 modifier =
                     Modifier
-                        .graphicsLayer { translationX = (1f - pop.value) * 120f }
-                        .blur(2.dp, BlurredEdgeTreatment.Unbounded),
+                        .graphicsLayer {
+                            val spread = 1.45f + 0.45f * drift.value
+                            scaleX = spread
+                            scaleY = spread
+                            rotationZ = tilt * (2f - 5f * drift.value)
+                        }.blur(2.dp, BlurredEdgeTreatment.Unbounded),
             )
         }
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier.graphicsLayer {
-                    val scale = 1.35f - 0.35f * pop.value
+                    // Slam in from large, then keep creeping closer and leaning.
+                    val scale = 1f + 0.6f * (1f - pop.value) + 0.16f * drift.value
                     scaleX = scale
                     scaleY = scale
-                    alpha = 0.3f + 0.7f * pop.value
+                    rotationZ = tilt * (7f * (1f - pop.value) - 3f + 6f * drift.value)
+                    translationY = tilt * 22f * (drift.value - 0.5f)
+                    alpha = 0.35f + 0.65f * pop.value
                 },
         ) {
             if (variant == 2) {
