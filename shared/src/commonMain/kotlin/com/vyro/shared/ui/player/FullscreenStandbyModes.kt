@@ -261,6 +261,7 @@ private fun fullscreenModeTitle(mode: FullscreenPlayerMode): String =
         FullscreenPlayerMode.SILK_SWIRL -> "Silk Swirl"
         FullscreenPlayerMode.FLOW_STRANDS -> "Flow Strands"
         FullscreenPlayerMode.CHROME_BLOBS -> "Chrome Drops"
+        FullscreenPlayerMode.LYRIC_EDIT -> "Lyric Edit"
         FullscreenPlayerMode.FOCUS_CLOCK -> stringResource(Res.string.fullscreen_mode_focus_clock)
         FullscreenPlayerMode.COLORFUL_VINYL -> stringResource(Res.string.fullscreen_mode_colorful_vinyl)
         FullscreenPlayerMode.MINIMALIST_ALBUM -> stringResource(Res.string.fullscreen_mode_minimalist_album)
@@ -355,6 +356,23 @@ internal fun StandbyModePlayer(
                     canControlPlayback = canControlPlayback,
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
+                )
+            }
+
+            FullscreenPlayerMode.LYRIC_EDIT -> {
+                WaveLyricsStandbyMode(
+                    palette = paletteColors,
+                    viewModel = viewModel,
+                    currentSong = currentSong,
+                    livePositionMs = livePositionMs,
+                    duration = duration,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    uiState = uiState,
+                    canControlPlayback = canControlPlayback,
+                    chromeVisible = chromeVisible || isPreview,
+                    onToggleLike = onToggleLike,
+                    lyricEdit = true,
                 )
             }
 
@@ -772,6 +790,7 @@ private fun WaveLyricsStandbyMode(
     onToggleLike: () -> Unit,
     flowStyle: FlowStyle? = null,
     flowAnimate: Boolean = true,
+    lyricEdit: Boolean = false,
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "waveRipple")
     val phase by infiniteTransition.animateFloat(
@@ -798,7 +817,16 @@ private fun WaveLyricsStandbyMode(
     val nextLine = lyrics.getOrNull(currentLineIndex + 1)?.takeIf { it.text.isNotBlank() && it.text != currentLine?.text }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (flowStyle != null) {
+        if (lyricEdit) {
+            LyricEditScene(
+                color = palette.primary,
+                lyrics = lyrics,
+                lineIndex = currentLineIndex,
+                positionMs = effectivePositionMs,
+                title = currentSong?.title.orEmpty(),
+                artist = currentSong?.artists?.joinToString { it.name }.orEmpty(),
+            )
+        } else if (flowStyle != null) {
             FlowBackground(flowStyle, palette.primary, palette.secondary, beatPulse, flowAnimate)
         } else Canvas(modifier = Modifier.fillMaxSize()) {
             val waveTint = lerp(palette.primary, palette.highlight, 0.45f)
@@ -843,7 +871,7 @@ private fun WaveLyricsStandbyMode(
             }
         }
 
-        Box(
+        if (!lyricEdit) Box(
             modifier =
                 Modifier
                     .fillMaxSize()
