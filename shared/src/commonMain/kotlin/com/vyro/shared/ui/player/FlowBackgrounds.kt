@@ -1,6 +1,11 @@
 package com.vyro.shared.ui.player
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +69,28 @@ internal fun FlowBackground(
     val second = vivid(secondColor)
     val background = lerp(Color.Black, color, 0.07f)
     val mesh = remember { FieldBitmap() }
+
+    val shader = rememberFlowShader(flowShaderSource(style))
+    if (shader != null) {
+        // Shade 60% of the pixels, then stretch: much lighter for the GPU.
+        val scale = 0.6f
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            Canvas(
+                modifier =
+                    Modifier
+                        .size(maxWidth * scale, maxHeight * scale)
+                        .graphicsLayer {
+                            scaleX = 1f / scale
+                            scaleY = 1f / scale
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        },
+            ) {
+                drawRect(shader(time, size, accent, second))
+            }
+        }
+        return
+    }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val t = time
