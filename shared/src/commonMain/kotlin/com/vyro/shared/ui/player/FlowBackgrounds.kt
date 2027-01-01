@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
@@ -78,6 +79,8 @@ internal fun FlowBackground(
             Canvas(
                 modifier =
                     Modifier
+                        // Physical top-left: "start" is on the right in Arabic.
+                        .align(AbsoluteAlignment.TopLeft)
                         .size(maxWidth * scale, maxHeight * scale)
                         .graphicsLayer {
                             scaleX = 1f / scale
