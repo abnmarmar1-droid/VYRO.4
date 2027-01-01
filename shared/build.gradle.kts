@@ -441,6 +441,7 @@ kotlin {
                 api(project.dependencies.platform(libs.androidx.compose.bom))
                 implementation(libs.multiplatform.settings.coroutines)
                 implementation(libs.androidx.core.ktx)
+                implementation(libs.activity)
                 implementation(libs.browser)
                 api(libs.room.runtime)
                 implementation(libs.coil.network.okhttp)

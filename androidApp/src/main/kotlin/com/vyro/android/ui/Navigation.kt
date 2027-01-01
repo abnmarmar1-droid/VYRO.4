@@ -231,7 +231,7 @@ fun VyroNavigationScaffold(
         },
         modifier =
             modifier.then(
-                if (containerColor == Color.Black) {
+                if (containerColor == Color.Black && Settings.shared.appBackground.isEmpty()) {
                     Modifier.background(Color.Black)
                 } else {
                     val scheme = MaterialTheme.colorScheme

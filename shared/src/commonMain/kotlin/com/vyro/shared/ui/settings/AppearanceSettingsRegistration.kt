@@ -138,6 +138,16 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 checked = settings.materialYouEnabled,
                 enabled = !matugenActive,
             ) { settings.materialYouEnabled = it }
+            custom(
+                id = "appBackground",
+                title = "خلفية التطبيق",
+            ) { onChanged -> AppBackgroundSetting(onChanged) }
+            switch(
+                id = "appBackgroundFollowCover",
+                title = "تلوين الخلفية حسب غلاف الأغنية",
+                description = "لون الخلفية المختارة يتبدل مع كل أغنية",
+                checked = settings.appBackgroundFollowCover,
+            ) { settings.appBackgroundFollowCover = it }
             switch(
                 id = "uiEnhancements",
                 title = stringResource(Res.string.ui_enhancements),

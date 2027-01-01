@@ -10,6 +10,10 @@
  */
 package com.vyro.shared.ui.glass
 
+import com.vyro.shared.ui.theme.drawWallpaper
+import com.vyro.shared.ui.theme.rememberAppWallpaper
+import com.vyro.shared.ui.theme.AppBackgroundState
+import com.vyro.shared.settings.Settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -80,6 +84,14 @@ fun Modifier.glassAuroraBackdrop(
     animated: Boolean = true,
     intensity: Float = 1f,
 ): Modifier {
+    if (isDark) {
+        val wallpaper = rememberAppWallpaper()
+        val coverColor = if (Settings.shared.appBackgroundFollowCover) AppBackgroundState.coverColor else null
+        return drawBehind {
+            drawRect(Color.Black)
+            if (wallpaper != null) drawWallpaper(wallpaper, coverColor)
+        }
+    }
     val phaseState = rememberGlassPhaseState(animated)
     return drawBehind {
         drawRect(base)

@@ -1,5 +1,6 @@
 package com.vyro.shared.viewmodels
 
+import com.vyro.shared.ui.theme.AppBackgroundState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import coil3.ImageLoader
@@ -377,12 +378,18 @@ class PlayerViewModel(
         viewModelScope.launch {
             combine(
                 playerConnection.currentSong.map { it?.id to it?.thumbnail }.distinctUntilChanged(),
-                snapshotFlow { Settings.shared.playerBackgroundStyle to Settings.shared.fullscreenPlayerMode },
-            ) { (id, thumbnail), (style, fullscreenMode) ->
+                snapshotFlow {
+                    Triple(
+                        Settings.shared.playerBackgroundStyle,
+                        Settings.shared.fullscreenPlayerMode,
+                        Settings.shared.appBackgroundFollowCover,
+                    )
+                },
+            ) { (id, thumbnail), (style, fullscreenMode, followCover) ->
                 id to
                     thumbnail.takeIf {
                         style == PlayerBackgroundStyle.GRADIENT || style == PlayerBackgroundStyle.ANIMATED_GRADIENT ||
-                            fullscreenMode != FullscreenPlayerMode.STANDARD
+                            fullscreenMode != FullscreenPlayerMode.STANDARD || followCover
                     }
             }.distinctUntilChanged().collectLatestWhileVisible(artworkVisible) { (id, thumbnail) ->
                 extractColors(id, thumbnail)
@@ -1098,7 +1105,7 @@ class PlayerViewModel(
         if (playerConnection.currentSong.value?.let { it.id == songId && it.thumbnail == thumbnailUrl } != true) return
         _uiState.value =
             _uiState.value.copy(
-                dominantColor = colors?.dominant ?: DefaultThemeColor,
+                dominantColor = (colors?.dominant ?: DefaultThemeColor).also { AppBackgroundState.coverColor = colors?.dominant },
                 gradientColors = colors?.gradient ?: createDefaultGradient(DefaultThemeColor),
             )
     }
