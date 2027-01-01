@@ -11,24 +11,24 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.VertexMode
-import androidx.compose.ui.graphics.Vertices
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -63,7 +63,7 @@ internal fun FlowBackground(
     val accent = vivid(color)
     val second = vivid(secondColor)
     val background = lerp(Color.Black, color, 0.07f)
-    val mesh = remember { FieldMesh() }
+    val mesh = remember { FieldBitmap() }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val t = time
@@ -230,57 +230,48 @@ private fun DrawScope.drawStrands(
     }
 }
 
-/** A grid of colored vertices: the GPU blends between them on every platform. */
-private class FieldMesh {
+/**
+ * Paints the field into a tiny bitmap and lets the screen stretch it smoothly.
+ * Do not use drawVertices here: it crashed the Mali GPU driver (SIGSEGV on RenderThread).
+ */
+private class FieldBitmap {
     private var size = Size.Zero
-    private var positions: List<Offset> = emptyList()
-    private var indices: List<Int> = emptyList()
-    private val colors = ArrayList<Color>()
-    private val paint = Paint().apply { color = Color.White }
+    private var frames: List<ImageBitmap> = emptyList()
+    private var canvases: List<ComposeCanvas> = emptyList()
+    private var next = 0
+    private val paint = Paint().apply { isAntiAlias = false }
 
     fun resize(newSize: Size) {
         if (newSize == size || newSize.minDimension <= 0f) return
         size = newSize
-        val cell = sqrt(newSize.width * newSize.height / 3200f)
-        val cols = (newSize.width / cell).toInt() + 2
-        val rows = (newSize.height / cell).toInt() + 2
-        positions =
-            List(cols * rows) { i ->
-                Offset((i % cols) * newSize.width / (cols - 1), (i / cols) * newSize.height / (rows - 1))
-            }
-        indices =
-            buildList {
-                for (r in 0 until rows - 1) {
-                    for (c in 0 until cols - 1) {
-                        val a = r * cols + c
-                        add(a)
-                        add(a + 1)
-                        add(a + cols)
-                        add(a + 1)
-                        add(a + cols + 1)
-                        add(a + cols)
-                    }
-                }
-            }
-        colors.clear()
-        repeat(positions.size) { colors.add(Color.Black) }
+        val cell = sqrt(newSize.width * newSize.height / 4500f)
+        val cols = (newSize.width / cell).toInt().coerceAtLeast(2)
+        val rows = (newSize.height / cell).toInt().coerceAtLeast(2)
+        // Two frames, so the one on screen is not rewritten while the GPU reads it.
+        frames = List(2) { ImageBitmap(cols, rows) }
+        canvases = frames.map { ComposeCanvas(it) }
     }
 
     fun draw(
         scope: DrawScope,
         field: (Float, Float) -> Color,
     ) {
-        if (positions.isEmpty()) return
+        if (frames.isEmpty()) return
+        next = 1 - next
+        val image = frames[next]
+        val canvas = canvases[next]
         val unit = size.minDimension
-        for (i in positions.indices) {
-            colors[i] = field(positions[i].x / unit, positions[i].y / unit)
+        for (row in 0 until image.height) {
+            val v = (row + 0.5f) * size.height / image.height / unit
+            for (col in 0 until image.width) {
+                paint.color = field((col + 0.5f) * size.width / image.width / unit, v)
+                canvas.drawRect(col.toFloat(), row.toFloat(), col + 1f, row + 1f, paint)
+            }
         }
-        scope.drawIntoCanvas { canvas ->
-            canvas.drawVertices(
-                Vertices(VertexMode.Triangles, positions, positions, colors, indices),
-                BlendMode.Modulate,
-                paint,
-            )
-        }
+        scope.drawImage(
+            image = image,
+            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+            filterQuality = FilterQuality.Low,
+        )
     }
 }
