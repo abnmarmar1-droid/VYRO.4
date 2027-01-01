@@ -372,6 +372,7 @@ internal fun StandbyModePlayer(
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
                     flowStyle = FlowStyle.NEON_CONTOURS,
+                    flowAnimate = !isPreview,
                 )
             }
             FullscreenPlayerMode.ELECTRIC_LIQUID -> {
@@ -388,6 +389,7 @@ internal fun StandbyModePlayer(
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
                     flowStyle = FlowStyle.ELECTRIC_LIQUID,
+                    flowAnimate = !isPreview,
                 )
             }
             FullscreenPlayerMode.SILK_SWIRL -> {
@@ -404,6 +406,7 @@ internal fun StandbyModePlayer(
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
                     flowStyle = FlowStyle.SILK_SWIRL,
+                    flowAnimate = !isPreview,
                 )
             }
             FullscreenPlayerMode.FLOW_STRANDS -> {
@@ -420,6 +423,7 @@ internal fun StandbyModePlayer(
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
                     flowStyle = FlowStyle.FLOW_STRANDS,
+                    flowAnimate = !isPreview,
                 )
             }
             FullscreenPlayerMode.CHROME_BLOBS -> {
@@ -436,6 +440,7 @@ internal fun StandbyModePlayer(
                     chromeVisible = chromeVisible || isPreview,
                     onToggleLike = onToggleLike,
                     flowStyle = FlowStyle.CHROME_BLOBS,
+                    flowAnimate = !isPreview,
                 )
             }
 
@@ -753,6 +758,7 @@ private fun WaveLyricsStandbyMode(
     chromeVisible: Boolean,
     onToggleLike: () -> Unit,
     flowStyle: FlowStyle? = null,
+    flowAnimate: Boolean = true,
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "waveRipple")
     val phase by infiniteTransition.animateFloat(
@@ -780,7 +786,7 @@ private fun WaveLyricsStandbyMode(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (flowStyle != null) {
-            FlowBackground(flowStyle, palette.primary, palette.secondary, beatPulse)
+            FlowBackground(flowStyle, palette.primary, palette.secondary, beatPulse, flowAnimate)
         } else Canvas(modifier = Modifier.fillMaxSize()) {
             val waveTint = lerp(palette.primary, palette.highlight, 0.45f)
             drawRect(

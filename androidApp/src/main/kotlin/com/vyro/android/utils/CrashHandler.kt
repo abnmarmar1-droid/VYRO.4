@@ -5,6 +5,8 @@
 
 package com.vyro.android.utils
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -142,7 +144,36 @@ object CrashHandler {
             marker.isFile && marker.delete()
         }.getOrDefault(false)
 
+    /** Freezes and native crashes never reach the Java handler, so read them from Android on the next start. */
+    private fun recordSystemExit(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || processLabel(context) != "main") return
+        runCatching {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val exit =
+                manager
+                    .getHistoricalProcessExitReasons(context.packageName, 0, 10)
+                    .firstOrNull {
+                        it.processName == context.packageName &&
+                            (it.reason == ApplicationExitInfo.REASON_ANR || it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE)
+                    } ?: return
+            val preferences = context.getSharedPreferences("system_exit_report", Context.MODE_PRIVATE)
+            if (preferences.getLong("timestamp", 0L) == exit.timestamp) return
+            preferences.edit().putLong("timestamp", exit.timestamp).apply()
+            val isAnr = exit.reason == ApplicationExitInfo.REASON_ANR
+            // Only the ANR trace is text; the native trace is binary.
+            val trace =
+                if (isAnr) {
+                    exit.traceInputStream?.bufferedReader()?.useLines { it.take(120).joinToString("\n") }.orEmpty()
+                } else {
+                    ""
+                }
+            val kind = if (isAnr) "Freeze (ANR)" else "Native crash"
+            record(context, RuntimeException("$kind: ${exit.description}\n$trace"))
+        }
+    }
+
     fun install(context: Context) {
+        recordSystemExit(context)
         val fallback = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(
             FatalCrashHandler(fallback) { thread, throwable ->

@@ -41,15 +41,21 @@ internal fun FlowBackground(
     color: Color,
     secondColor: Color,
     beat: Float,
+    animate: Boolean,
 ) {
     var time by remember { mutableFloatStateOf(0f) }
     val latestBeat by rememberUpdatedState(beat)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(animate) {
         var last = 0L
-        while (true) {
+        while (animate) {
             withFrameNanos { now ->
-                if (last != 0L) time += (now - last) / 1_000_000_000f * (1f + 0.8f * latestBeat)
-                last = now
+                // About 30 redraws a second leaves the UI thread free for gestures.
+                if (last == 0L) {
+                    last = now
+                } else if (now - last >= 32_000_000L) {
+                    time += (now - last) / 1_000_000_000f * (1f + 0.8f * latestBeat)
+                    last = now
+                }
             }
         }
     }
@@ -192,8 +198,8 @@ private fun DrawScope.drawStrands(
     second: Color,
 ) {
     val unit = min(size.width, size.height)
-    val columns = 17
-    val rows = (columns * size.height / size.width).toInt().coerceIn(8, 36)
+    val columns = 13
+    val rows = (columns * size.height / size.width).toInt().coerceIn(6, 26)
     val step = unit * 0.018f
     val path = Path()
     for (row in 0 until rows) {
@@ -235,7 +241,7 @@ private class FieldMesh {
     fun resize(newSize: Size) {
         if (newSize == size || newSize.minDimension <= 0f) return
         size = newSize
-        val cell = sqrt(newSize.width * newSize.height / 9000f)
+        val cell = sqrt(newSize.width * newSize.height / 3200f)
         val cols = (newSize.width / cell).toInt() + 2
         val rows = (newSize.height / cell).toInt() + 2
         positions =
