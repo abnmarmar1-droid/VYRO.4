@@ -1,5 +1,6 @@
 package com.vyro.shared.ui.player
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -167,7 +168,7 @@ internal fun LyricEditScene(
             text = artist,
             color = ink.copy(alpha = 0.7f),
             fontSize = 13.sp,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 20.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 96.dp),
         )
     }
 }
@@ -200,18 +201,22 @@ private fun EditWords(
     val stroke = with(LocalDensity.current) { (if (arabic) 9.dp else 13.dp).toPx() }
     val shown = text.split(' ').take(visibleWords.coerceAtLeast(1)).joinToString(" ")
 
-    Box(
+    val longest = text.split(' ').maxOf { it.length }.coerceAtLeast(1)
+    BoxWithConstraints(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
-                .padding(horizontal = 40.dp)
+                .padding(horizontal = 28.dp)
                 .blur((12f * (1f - pop.value)).dp, BlurredEdgeTreatment.Unbounded),
     ) {
+        // Leave room for the zoom; the system font scale is already counted by toSp().
+        val fitted = with(LocalDensity.current) { (maxWidth / (longest * 0.75f)).toSp() }
+        val sized = if (fitted.value < base.fontSize.value) base.copy(fontSize = fitted, lineHeight = fitted * 1.1f) else base
         // Oversized faded copy that keeps spreading behind the words.
         if (variant != 2) {
             Text(
                 text = shown,
-                style = base.copy(color = ink.copy(alpha = 0.18f)),
+                style = sized.copy(color = ink.copy(alpha = 0.18f)),
                 maxLines = 1,
                 softWrap = false,
                 modifier =
@@ -239,13 +244,13 @@ private fun EditWords(
         ) {
             if (variant == 2) {
                 // Sticker outline around the word.
-                Text(text = shown, style = base.copy(color = ink, drawStyle = Stroke(width = stroke * 1.4f, join = StrokeJoin.Round)))
-                Text(text = shown, style = base.copy(color = halo, drawStyle = Stroke(width = stroke, join = StrokeJoin.Round)))
-                Text(text = shown, style = base.copy(color = ink))
+                Text(text = shown, style = sized.copy(color = ink, drawStyle = Stroke(width = stroke * 1.4f, join = StrokeJoin.Round)))
+                Text(text = shown, style = sized.copy(color = halo, drawStyle = Stroke(width = stroke, join = StrokeJoin.Round)))
+                Text(text = shown, style = sized.copy(color = ink))
             } else {
                 Text(
                     text = shown,
-                    style = base.copy(color = ink, shadow = Shadow(color = halo, blurRadius = if (dark) 38f else 28f)),
+                    style = sized.copy(color = ink, shadow = Shadow(color = halo, blurRadius = if (dark) 38f else 28f)),
                 )
             }
         }

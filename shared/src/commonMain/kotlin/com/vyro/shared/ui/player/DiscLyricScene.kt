@@ -1,5 +1,6 @@
 package com.vyro.shared.ui.player
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -98,7 +99,10 @@ internal fun DiscLyricScene(
         if (visible.isNotEmpty()) {
             val lines = stack(visible)
             val longest = lines.maxOf { it.length }
-            val fontSize = if (longest > 11) 40.sp else if (longest > 7) 50.sp else 62.sp
+            val column = if (landscape) maxWidth * 0.5f else maxWidth * 0.8f
+            val wanted = if (longest > 11) 40.sp else if (longest > 7) 50.sp else 62.sp
+            val fitted = with(LocalDensity.current) { (column / (longest.coerceAtLeast(1) * 0.65f)).toSp() }
+            val fontSize = if (fitted.value < wanted.value) fitted else wanted
             val style = TextStyle(color = ink, fontSize = fontSize, lineHeight = fontSize * 1.15f)
             Box(
                 modifier =

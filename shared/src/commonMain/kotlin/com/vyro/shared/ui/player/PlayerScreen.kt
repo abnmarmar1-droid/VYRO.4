@@ -2860,7 +2860,8 @@ fun PlayerScreen(
                         }
                     }
 
-                    if (!useLandscapeLayout) {
+                    // In fullscreen the queue sheet only appears once opened, so its button bar does not cover the theme.
+                    if (!useLandscapeLayout && (!isFullscreen || !queueSheetState.isCollapsed)) {
                         playerControlsTransition.AnimatedVisibility(
                             visible = { (_, minimalUi) -> !minimalUi && !lyricsFullscreen },
                             enter =

@@ -7,6 +7,8 @@
 
 package com.vyro.shared.ui.player
 
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -906,7 +908,7 @@ private fun WaveLyricsStandbyMode(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 64.dp, vertical = 84.dp),
+                    .padding(horizontal = 24.dp, vertical = 84.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (currentLine != null && currentLine.text.isNotBlank()) {
@@ -1008,15 +1010,14 @@ private fun KineticLyricLine(text: String) {
 
     Text(
         text = text,
-        fontSize = 32.sp,
-        lineHeight = 40.sp,
+        fontSize = (if (text.length > 60) 22 else if (text.length > 34) 26 else 31).sp,
+        lineHeight = (if (text.length > 60) 30 else if (text.length > 34) 35 else 40).sp,
+        style = TextStyle(textDirection = TextDirection.Content),
         fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Bold,
         letterSpacing = if (spreadLetters) (0.38f * remaining).em else TextUnit.Unspecified,
         color = Color.White.copy(alpha = 0.95f),
         textAlign = TextAlign.Center,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
         modifier =
             Modifier
                 .graphicsLayer {
