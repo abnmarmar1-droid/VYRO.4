@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import com.vyro.shared.api.lyrics.LyricsUtils
 import com.vyro.shared.generated.resources.*
 import com.vyro.shared.model.LyricsEntry
@@ -61,9 +63,17 @@ internal fun LyricEditScene(
     title: String,
     artist: String,
     isPlaying: Boolean,
+    thumbnail: String?,
 ) {
     val top = maxOf(color.red, color.green, color.blue).coerceAtLeast(0.05f)
-    val accent = Color(color.red / top, color.green / top, color.blue / top)
+    val spread = top - minOf(color.red, color.green, color.blue)
+    val accent =
+        if (spread / top < 0.18f) {
+            Color(0.88f, 0.6f, 0.9f)
+        } else {
+            Color(color.red / top, color.green / top, color.blue / top)
+        }
+    val soft = lerp(accent, Color(0.66f, 0.6f, 0.68f), 0.35f)
     // Beat-like clock: the backdrop flips about every half second while music plays.
     var clock by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(isPlaying) {
@@ -78,7 +88,7 @@ internal fun LyricEditScene(
     val beat = (clock / 0.47f).toInt()
     val dark = beat % 2 == 1
     val sinceFlip = clock / 0.47f - beat
-    val background = if (dark) lerp(Color.Black, accent, 0.13f) else lerp(accent, Color.White, 0.18f)
+    val background = if (dark) lerp(Color.Black, soft, 0.16f) else lerp(soft, Color.White, 0.14f)
     val ink = if (dark) lerp(accent, Color.White, 0.65f) else lerp(Color.Black, accent, 0.2f)
     val halo = if (dark) accent else lerp(accent, Color.White, 0.75f)
 
@@ -100,10 +110,23 @@ internal fun LyricEditScene(
             }.coerceAtLeast(0)
         }
     val text = chunks.getOrNull(chunkIndex) ?: title
+    // Words of the current chunk appear one after another.
+    val wordsBefore = chunks.take(chunkIndex).sumOf { it.split(' ').size }
+    val visibleWords = (revealedWords(lyrics, lineIndex, positionMs) - wordsBefore).coerceAtLeast(1)
+    // Every other group of four lines shows the cover behind the tint.
+    val showCover = thumbnail != null && lineIndex >= 0 && (lineIndex / 4) % 2 == 1
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (showCover) {
+            AsyncImage(
+                model = thumbnail,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(background)
+            drawRect(background.copy(alpha = if (showCover) 0.82f else 1f))
             // Light swells in the middle right after each flip, then settles.
             val glow = (1f - sinceFlip) * if (dark) 0.22f else 0.45f
             drawRect(
@@ -129,8 +152,10 @@ internal fun LyricEditScene(
             contentAlignment = Alignment.Center,
             label = "editWords",
         ) { (line, chunk, words) ->
+            val current = line == lineIndex && chunk == chunkIndex
             EditWords(
                 text = words,
+                visibleWords = if (current) visibleWords else Int.MAX_VALUE,
                 variant = (line + chunk).mod(3),
                 tilt = if ((line + chunk).mod(2) == 0) 1f else -1f,
                 ink = ink,
@@ -150,6 +175,7 @@ internal fun LyricEditScene(
 @Composable
 private fun EditWords(
     text: String,
+    visibleWords: Int,
     variant: Int,
     tilt: Float,
     ink: Color,
@@ -164,21 +190,27 @@ private fun EditWords(
     val base =
         TextStyle(
             fontFamily = family,
-            fontSize = if (text.length > 9) 66.sp else 84.sp,
-            lineHeight = 82.sp,
+            fontSize = if (text.length > 9) 48.sp else 58.sp,
+            lineHeight = 60.sp,
             letterSpacing = if (text.any { it.code in 0x0590..0x08FF }) 0.em else (-0.03).em,
             textAlign = TextAlign.Center,
         )
-    val stroke = with(LocalDensity.current) { 18.dp.toPx() }
+    val arabic = text.any { it.code in 0x0590..0x08FF }
+    // A thick outline fills Arabic letters into a blob.
+    val stroke = with(LocalDensity.current) { (if (arabic) 9.dp else 13.dp).toPx() }
+    val shown = text.split(' ').take(visibleWords.coerceAtLeast(1)).joinToString(" ")
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.padding(horizontal = 40.dp),
+        modifier =
+            Modifier
+                .padding(horizontal = 40.dp)
+                .blur((12f * (1f - pop.value)).dp, BlurredEdgeTreatment.Unbounded),
     ) {
         // Oversized faded copy that keeps spreading behind the words.
         if (variant != 2) {
             Text(
-                text = text,
+                text = shown,
                 style = base.copy(color = ink.copy(alpha = 0.18f)),
                 maxLines = 1,
                 softWrap = false,
@@ -207,17 +239,31 @@ private fun EditWords(
         ) {
             if (variant == 2) {
                 // Sticker outline around the word.
-                Text(text = text, style = base.copy(color = ink, drawStyle = Stroke(width = stroke * 1.4f, join = StrokeJoin.Round)))
-                Text(text = text, style = base.copy(color = halo, drawStyle = Stroke(width = stroke, join = StrokeJoin.Round)))
-                Text(text = text, style = base.copy(color = ink))
+                Text(text = shown, style = base.copy(color = ink, drawStyle = Stroke(width = stroke * 1.4f, join = StrokeJoin.Round)))
+                Text(text = shown, style = base.copy(color = halo, drawStyle = Stroke(width = stroke, join = StrokeJoin.Round)))
+                Text(text = shown, style = base.copy(color = ink))
             } else {
                 Text(
-                    text = text,
+                    text = shown,
                     style = base.copy(color = ink, shadow = Shadow(color = halo, blurRadius = if (dark) 38f else 28f)),
                 )
             }
         }
     }
+}
+
+/** How many words of the line have been sung, spread evenly over its duration. */
+internal fun revealedWords(
+    lyrics: List<LyricsEntry>,
+    index: Int,
+    positionMs: Long,
+): Int {
+    val line = lyrics.getOrNull(index) ?: return Int.MAX_VALUE
+    val words = line.text.split(' ').count { it.isNotBlank() }
+    val length =
+        (LyricsUtils.getLineEndTime(line, lyrics.getOrNull(index + 1)) - line.time)
+            .coerceIn(400L, words * 600L + 600L)
+    return (((positionMs - line.time).toFloat() / length).coerceIn(0f, 0.999f) * words).toInt() + 1
 }
 
 private fun chunkWords(line: String): List<String> {

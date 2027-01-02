@@ -78,6 +78,7 @@ enum class FullscreenPlayerMode {
     FLOW_STRANDS,
     CHROME_BLOBS,
     LYRIC_EDIT,
+    DISC_LYRIC,
     FOCUS_CLOCK,
     COLORFUL_VINYL,
     MINIMALIST_ALBUM,
